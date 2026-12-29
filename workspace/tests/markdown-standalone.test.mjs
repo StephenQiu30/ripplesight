@@ -62,6 +62,14 @@ test('standalone docs prevent negotiated cache mixing and serve original Markdow
   assert.equal(direct.status, 200);
   assert.equal(await direct.text(), processed);
 
+  const preview = await get('/og/docs/architecture/image.png');
+  assert.equal(preview.status, 200);
+  assert.match(preview.headers.get('content-type'), /^image\/png/);
+  const png = Buffer.from(await preview.arrayBuffer());
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16), 1200);
+  assert.equal(png.readUInt32BE(20), 630);
+
   const catalog = await get('/docs');
   assert.equal(catalog.status, 200);
   assert.match(await catalog.text(), /02 · 工程Harness/);

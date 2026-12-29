@@ -1,6 +1,13 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
+import { resolve, join } from "node:path";
+import { tmpdir } from "node:os";
 import { parseEnv } from "node:util";
 import { pathToFileURL } from "node:url";
 
@@ -129,14 +136,7 @@ export function migrate(file, config, project) {
   console.log("Schema permissions applied");
 }
 
-export function start(name, config) {
-  const env = environment(config.services[name]);
-  if (name === "agent") {
-    for (const key of Object.keys(env)) {
-      if (/^(home|userprofile|appdata|localappdata)$/i.test(key))
-        delete env[key];
-    }
-  }
+function serviceEntry(name) {
   const ui = name === "web";
   const node = ui || name === "agent";
   const cwd = ui ? "frontend" : node ? "agent" : ".";
@@ -150,12 +150,42 @@ export function start(name, config) {
     (ui && !existsSync("frontend/.next/standalone/server.js"))
   )
     throw Error("Build " + name + " first");
-  return spawn(node ? process.execPath : entry, node ? [entry] : [], {
-    cwd,
-    env,
-    stdio: "inherit",
-    windowsHide: true,
-  });
+  return { node, cwd, entry };
+}
+
+export function start(name, config) {
+  if (!Object.hasOwn(config.services, name)) throw Error("Unknown service");
+  const env = environment(config.services[name]);
+  if (name === "agent") {
+    for (const key of Object.keys(env)) {
+      if (/^(home|userprofile|appdata|localappdata)$/i.test(key))
+        delete env[key];
+    }
+  }
+  const { node, cwd, entry } = serviceEntry(name);
+  // Windows may terminate a child without running its JS shutdown hooks.
+  const scratch =
+    name === "agent"
+      ? mkdtempSync(join(tmpdir(), "ripplesight-child-"))
+      : undefined;
+  if (scratch) env.TEMP = env.TMP = env.TMPDIR = scratch;
+  const cleanup = () => {
+    if (scratch)
+      rmSync(scratch, { recursive: true, force: true, maxRetries: 4 });
+  };
+  try {
+    const child = spawn(node ? process.execPath : entry, node ? [entry] : [], {
+      cwd,
+      env,
+      stdio: "inherit",
+      windowsHide: true,
+    });
+    child.once("close", cleanup);
+    return child;
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 }
 
 function main() {
@@ -170,6 +200,10 @@ function main() {
     throw Error(
       "Specify all, api, worker, scheduler, agent, web, migrate or build-go",
     );
+  // Validate the complete Node build before spawning any sibling.
+  for (const name of names) {
+    if (name === "agent" || name === "web") serviceEntry(name);
+  }
   if (names.some((n) => !["web", "agent"].includes(n))) buildGo();
   const children = [];
   let stopping = false;
@@ -189,10 +223,12 @@ function main() {
       child.once("exit", (code) => stop(code ?? 1));
       console.log(name, config.origin(name.toUpperCase()));
     }
-  } catch (error) {
+  } catch {
+    // Keep the event loop alive for the children's close handlers, including Agent cleanup.
+    console.error("Service startup failed. Stopping the other processes.");
     stop(1);
-    throw error;
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main();

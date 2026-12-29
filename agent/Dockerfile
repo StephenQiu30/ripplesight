@@ -7,6 +7,11 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 FROM base AS build
 RUN --mount=type=cache,id=ripplesight-pnpm12,target=/pnpm/store pnpm install --prefer-offline --frozen-lockfile --store-dir /pnpm/store --config.fetch-retries=5 --config.fetch-retry-mintimeout=3000 --config.network-concurrency=6
+# Prisma CLI probes the system library when generating the client on Debian slim.
+# Keep the build dependency out of the runtime, which uses the pg adapter.
+RUN --mount=type=cache,id=ripplesight-agent-apt,target=/var/lib/apt/lists,sharing=locked \
+    apt-get -o Acquire::Retries=3 update && \
+    apt-get -o Acquire::Retries=3 install -y --no-install-recommends libssl3
 COPY nest-cli.json tsconfig*.json prisma.config.ts ./
 COPY prisma ./prisma
 COPY src ./src

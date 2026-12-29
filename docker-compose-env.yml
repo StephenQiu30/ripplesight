@@ -3,6 +3,8 @@ services:
   postgres:
     image: postgres:18.6
     environment:
+      # A cold disk can take minutes to flush the first initialization checkpoint.
+      PGCTLTIMEOUT: "600"
       POSTGRES_DB: ${RIPPLESIGHT_DB_NAME:-ripplesight}
       POSTGRES_PASSWORD: ${RIPPLESIGHT_POSTGRES_PASSWORD:?run node scripts/init-local.mjs}
       RIPPLESIGHT_BUSINESS_PASSWORD: ${RIPPLESIGHT_BUSINESS_PASSWORD:?missing business login}
@@ -19,7 +21,7 @@ services:
       interval: 5s
       timeout: 10s
       retries: 30
-      start_period: 180s
+      start_period: 600s
   redis:
     image: redis:8.10.3
     command: ["redis-server","--save","","--appendonly","no"]
@@ -30,6 +32,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 15
+      start_period: 120s
   kafka:
     image: apache/kafka:4.4.0
     environment:
@@ -53,7 +56,7 @@ services:
     healthcheck:
       test: ["CMD","/opt/kafka/bin/kafka-topics.sh","--bootstrap-server","kafka:9092","--list"]
       interval: 30s
-      start_period: 120s
+      start_period: 300s
       timeout: 15s
       retries: 8
   minio:
@@ -68,7 +71,7 @@ services:
       - minio_data:/data
     healthcheck:
       test: ["CMD","curl","-fsS","http://127.0.0.1:9000/minio/health/live"]
-      start_period: 120s
+      start_period: 600s
       interval: 10s
       timeout: 15s
       retries: 15

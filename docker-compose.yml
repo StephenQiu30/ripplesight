@@ -28,6 +28,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+      start_period: 120s
   scheduler:
     build: ./backend
     command: ["/bin/scheduler"]
@@ -39,6 +40,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+      start_period: 120s
   agent:
     build: ./agent
     environment:
@@ -48,9 +50,9 @@ services:
     healthcheck:
       test: ["CMD","node","-e","fetch('http://127.0.0.1:8668/health/live').then(r=>process.exit(r.ok?0:1))"]
       interval: 15s
-      timeout: 5s
+      timeout: 15s
       retries: 10
-      start_period: 20s
+      start_period: 420s
   web:
     build: ./frontend
     environment:
@@ -63,8 +65,9 @@ services:
     healthcheck:
       test: ["CMD","node","-e","fetch('http://127.0.0.1:8666/').then(r=>process.exit(r.ok?0:1))"]
       interval: 15s
-      timeout: 5s
+      timeout: 15s
       retries: 10
+      start_period: 300s
 
 volumes:
   web_state:

@@ -31,7 +31,7 @@ async function bootstrap() {
     }),
     { logger: false, abortOnError: false },
   );
-  app.enableShutdownHooks();
+  app.enableShutdownHooks([], { useProcessExit: true });
   try {
     await app.listen(port, host);
   } catch (error) {

@@ -15,7 +15,8 @@ function exec(
     cwd,
     input,
     encoding: "utf8",
-    timeout: 150000,
+    timeout:
+      cmd === "docker" && ["run", "rm"].includes(args[0]) ? 1800000 : 150000,
     env: { ...process.env, ...env },
     windowsHide: true,
   });
@@ -24,9 +25,7 @@ function exec(
   if (expectedFailure) {
     assert.ok(
       result.status !== 0 &&
-        /permission denied|already exists|Unexpected migration identity/.test(
-          result.stderr,
-        ),
+        /permission denied|Unexpected migration identity/.test(result.stderr),
       step + " did not deny access as expected",
     );
   } else if (result.status !== 0) {
@@ -46,41 +45,64 @@ async function verify(agentFirst) {
   const env = {
     POSTGRES_DB: db,
     POSTGRES_INITDB_ARGS: "--no-sync",
+    PGCTLTIMEOUT: "360",
     POSTGRES_PASSWORD: secret(),
     RIPPLESIGHT_BUSINESS_PASSWORD: secret(),
     RIPPLESIGHT_BUSINESS_MIGRATION_PASSWORD: secret(),
     RIPPLESIGHT_AGENT_PASSWORD: secret(),
     RIPPLESIGHT_AGENT_MIGRATION_PASSWORD: secret(),
   };
-  const container = exec(
-    "docker",
-    [
-      "run",
-      "-d",
-      "--rm",
-      "--tmpfs",
-      "/var/lib/postgresql",
-      "--name",
-      "ripplesight-test-" + id,
-      "-p",
-      "127.0.0.1::5432",
-      ...Object.keys(env).flatMap((k) => ["-e", k]),
-      "postgres:18.6",
-    ],
-    { env, step: "disposable PostgreSQL" },
-  );
-  assert.match(container, /^[a-f0-9]{64}$/);
+  const label = "ripplesight.isolation=" + id;
+  const owned = () =>
+    exec("docker", ["ps", "-aq", "--no-trunc", "--filter", "label=" + label], {
+      step: "find test cluster",
+    });
+  let failure;
   try {
-    const docker = (...args) => exec("docker", ["exec", container, ...args]);
-    for (let n = 0; ; n++) {
-      try {
-        docker("pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", db);
-        break;
-      } catch (e) {
-        if (n === 90) throw e;
-        if (n === 12) console.log("waiting for first initialization");
-        await delay(500);
-      }
+    // A daemon outage can interrupt removal. Leave a precise, non-secret identifier for recovery.
+    console.log("Checking disposable PostgreSQL", label);
+    const container = exec(
+      "docker",
+      [
+        "run",
+        "-d",
+        "--health-cmd",
+        "pg_isready -h 127.0.0.1 -U postgres -d " + db,
+        "--health-interval=4s",
+        "--health-timeout=15s",
+        "--health-start-period=360s",
+        "--health-retries=20",
+        "--label",
+        label,
+        "--tmpfs",
+        "/var/lib/postgresql",
+        "--name",
+        "ripplesight-test-" + id,
+        "-p",
+        "127.0.0.1::5432",
+        ...Object.keys(env).flatMap((k) => ["-e", k]),
+        "postgres:18.6",
+      ],
+      { env, step: "disposable PostgreSQL" },
+    );
+    assert.match(container, /^[a-f0-9]{64}$/);
+    assert.equal(owned(), container);
+    const deadline = Date.now() + 600000;
+    for (;;) {
+      const state = exec(
+        "docker",
+        [
+          "inspect",
+          "--format",
+          "{{.State.Status}} {{.State.Health.Status}} {{.State.ExitCode}}",
+          container,
+        ],
+        { step: "inspect test cluster" },
+      );
+      if (state === "running healthy 0") break;
+      if (state !== "running starting 0" || Date.now() >= deadline)
+        throw new Error("PostgreSQL startup failed (" + state + ")");
+      await delay(2000);
     }
     console.log("PostgreSQL ready");
     const endpoint = exec("docker", ["port", container, "5432/tcp"]);
@@ -123,6 +145,16 @@ async function verify(agentFirst) {
       "wrong migration role",
       true,
     );
+    const agentPermissions = readFileSync(
+      "agent/prisma/migrations/0001_permissions/migration.sql",
+      "utf8",
+    );
+    sql(
+      "ripplesight_agent_runtime",
+      agentPermissions,
+      "wrong Agent migration role",
+      true,
+    );
     const wrongPath = "SET search_path TO missing_schema;\n";
     sql(
       "ripplesight_business_migrator",
@@ -132,11 +164,7 @@ async function verify(agentFirst) {
     );
     sql(
       "ripplesight_agent_migrator",
-      wrongPath +
-        readFileSync(
-          "agent/prisma/migrations/0001_permissions/migration.sql",
-          "utf8",
-        ),
+      wrongPath + agentPermissions,
       "missing agent schema",
       true,
     );
@@ -198,6 +226,19 @@ async function verify(agentFirst) {
         "owner create",
       );
       sql(runtime, "CREATE TABLE denied (id int);", "runtime DDL", true);
+      sql(
+        owner,
+        "CREATE TYPE acl_kind AS ENUM ('probe'); CREATE FUNCTION acl_fn() RETURNS int LANGUAGE SQL AS 'SELECT 1';",
+        "owner creates type and function",
+      );
+      assert.equal(
+        sql(
+          runtime,
+          "SELECT NOT has_type_privilege('acl_kind','USAGE') AND NOT has_function_privilege('acl_fn()','EXECUTE');",
+          "default type and function privileges",
+        ),
+        "t",
+      );
       sql(
         runtime,
         "SELECT * FROM acl_probe;",
@@ -274,11 +315,29 @@ async function verify(agentFirst) {
       agentFirst ? "Agent then Go" : "Go then Agent",
       "repeat, rollback, ACL, revocation, recovery, runtime probes",
     );
+  } catch (error) {
+    failure = error;
+    throw error;
   } finally {
-    exec("docker", ["rm", "-f", "-v", container], {
-      step: "remove disposable test cluster",
-    });
-    console.log("Temporary cluster removed");
+    try {
+      // A failed 'docker run' can still leave a container behind. Only remove this invocation's label.
+      const remaining = owned();
+      if (remaining) {
+        assert.match(remaining, /^[a-f0-9]{64}$/);
+        exec("docker", ["rm", "-f", "-v", remaining], {
+          step: "remove disposable test cluster",
+        });
+      }
+      assert.equal(owned(), "", "test cluster remained after cleanup");
+      console.log("Temporary cluster removed");
+    } catch (cleanupError) {
+      if (failure)
+        throw new AggregateError(
+          [failure, cleanupError],
+          "Test and cleanup both failed",
+        );
+      throw cleanupError;
+    }
   }
 }
 await verify(false);

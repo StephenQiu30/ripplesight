@@ -4,9 +4,13 @@
 
 个人部署者管理本机实例，内部团队在授权范围内共享主题、事件与处置记录，访客仅能读取明确开放的内容。实施者和审查者通过本机知识库核对合同，不能借知识库获得业务权限。
 
+## 当前运行路径
+
+宿主机运行 Next.js、Go API、Worker、Scheduler 和 NestJS Agent。独立 Compose 提供 PostgreSQL、Redis、Kafka 与 MinIO。Web 经本地会话检查后，只转发白名单内的诊断读取。Go API 在检查时聚合进程和基础设施状态。Agent 只检查自身数据库与 Pi 运行时，模型缺失时拒绝就绪。启动方式与可验证范围见[使用指南](content/06-工程手册/00-项目使用指南.md)。
+
 ## 全栈重建目标
 
-[选型与接口生成](content/05-本地热点监测/design/07-全栈选型与契约生成.md)是新工程的技术基线。Go API、Worker、Scheduler 与 CLI 统一管理业务。业务 Web 全部重新设计，独立 Agent 使用 NestJS、Fastify、Prisma 与 Pi Native。旧业务实现将在进入开发后直接移除，本次仅编写文档。
+[选型与接口生成](content/05-本地热点监测/design/07-全栈选型与契约生成.md)是新工程的技术基线。Go API、Worker、Scheduler 与 CLI 统一管理业务。业务 Web 全部重新设计，独立 Agent 使用 NestJS、Fastify、Prisma 与 Pi Native。旧业务源码和页面已移除。下图表示目标职责，任务消费、真实模型、采集与双端推送仍需分项验收。
 
 ```mermaid
 flowchart LR

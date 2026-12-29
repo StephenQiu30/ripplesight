@@ -13,3 +13,6 @@ public/design/project-knowledge/*.html
 public/design/project-knowledge/*.workflow.json
 
 public/design/workspace/guide.html
+
+# Preserve the byte-identical CVory reference.
+/DESIGN.md

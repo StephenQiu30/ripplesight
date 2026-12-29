@@ -1,72 +1,28 @@
 # 03 Web开发
 
-下文仅用于维护当前 Web。后续重新构建全部业务页面和生成客户端，不继承旧路由或组件实现。新契约由 Go 注解直接输出 OpenAPI 3.0.x。目标方案见[全栈选型](../05-本地热点监测/design/07-全栈选型与契约生成.md)。
-
-架构见 [PROJECT](../../PROJECT.md)，专题见 [工作区](../index.mdx)，工程规范见 [AGENTS](../../AGENTS.md)。
+Web 由 create-next-app 16.5.3 创建，使用 App Router、React 19、TypeScript、Tailwind CSS 4 和 Turbopack。shadcn CLI 4.24.1 以 Radix Nova 初始化。依赖由本目录 pnpm-lock.yaml 固定。
 
 ## 本地运行
 
-环境变量统一写在仓库根目录的 `.env`。在 `frontend/` 下执行：
+在 frontend 目录执行 `pnpm install --frozen-lockfile` 后运行 `pnpm dev`。先确认 8666 端口可用。默认连接回环 8667，另有 Go 服务时显式设置 RIPPLESIGHT_API_ORIGIN。生产构建使用 `pnpm build` 和 `pnpm start`。后者在启动 standalone 服务前复制本次构建的静态资源。
 
-```bash
-pnpm install
-```
-
-```bash
-pnpm dev
-```
-
-打开 <http://127.0.0.1:8666/>。后端 API 需要同时运行在 8667 端口。
+本机入口根据本地会话跳转到 /login 或 /workspace。服务诊断入口为 /health。Web 本机账户由独立状态目录管理，未登录的代理请求拒绝为 401。该身份不能代替未来 Go 业务授权。使用临时目录执行自动化注册与测试，禁止读取真实账户或复制浏览器会话。
 
 ## 目录
 
-| 路径                     | 内容                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------ |
-| `src/app/`               | 路由；页面专属组件放在路由下的 `components/`，首页的放在 `src/app/components/` |
-| `src/components/ui/`     | shadcn/Radix 基础组件，以及语义排版、表单、媒体组件（`content.tsx`）           |
-| `src/components/<功能>/` | 至少被两个页面复用的组件                                                       |
-| `src/layout/`            | 全站外壳：BasicLayout、侧栏、登录页脚、正文滚动、阅读布局                      |
-| `src/api/`               | 由 OpenAPI 生成的客户端，不要手改                                              |
-| `src/request.ts`         | 唯一的 HTTP 传输层                                                             |
-| `src/proxy.ts`           | 会话门禁与 CSP                                                                 |
-| `tests/`                 | 全部前端测试                                                                   |
+- `src/app` 放路由与页面。原生 JSX 仅限 `src/components/ui` 内。组件选择、交互与测试遵循[代理规范](../../AGENTS.md)。
+- `src/api` 只接收生成结果。业务代码调用生成函数，经 `src/request.ts` 统一使用 Axios。服务端代理只读取固定诊断路径。禁止透传任意 URL、原始错误体和浏览器身份头。
+- `src/lib/snapshot.ts` 校验诊断响应字段、枚举、服务身份、时间与检查项完整性。非法响应不得显示为正常。
+- `tests` 存放边界、契约、文档和浏览器检查。Next 自动生成的协作说明在 next.config.ts 中关闭，工程规则统一在 workspace 维护。
 
 ## 生成 API 客户端
 
-后端运行后执行：
+1. 在 backend 执行 `go generate ./internal/server`，重启同一工作树的 Go API。
+2. 在 frontend 执行 `pnpm openapi:generate`。生成脚本只允许回环服务，比较响应与 Go 嵌入产物的原始字节，校验本地引用、操作名、状态和契约版本。
+3. 用 `pnpm openapi:check` 从临时目录比较客户端。禁止手改生成文件。CI 另行验证受控的 Go 契约没有漂移。
 
-```bash
-pnpm openapi:generate
-```
-
-默认读取 `http://127.0.0.1:8667/openapi.json`，可以用 `HOTKEY_OPENAPI_URL` 改成其他地址。生成器只从 200/201 响应中取返回模型，配置里会把只有 202 的响应在内存中映射过去，这不改变真实的 HTTP 语义。
+当前只放行三个只读 GET。模板保留响应状态联合。新增业务路由或媒体类型之前先扩大[受测范围](../05-本地热点监测/plan/07-全栈重建与预研计划.md)，补齐样本、类型、传输、权限及状态测试。
 
 ## 检查
 
-```bash
-pnpm lint
-```
-
-```bash
-pnpm typecheck
-```
-
-```bash
-pnpm format:check
-```
-
-```bash
-pnpm test
-```
-
-```bash
-pnpm build
-```
-
-修改接口后，还要执行 `pnpm openapi:check`，确认生成结果没有漂移。
-
-## 根元素 hydration 报错
-
-浏览器翻译扩展可能在 React 接管前给 `<html>` 注入 `data-immersive-translate-page-theme`。如果报错差异仅有该根属性，而同一URL的服务端HTML没有该属性，原因是扩展修改了DOM，不是数据接口失效。根布局仅在 DocumentRoot 使用 `suppressHydrationWarning`；这是单层例外，正文差异仍必须报错。不要全局过滤console、对body/全部组件加抑制，或关闭SSR来隐藏真实问题。参见 [Next.js说明](https://nextjs.org/docs/messages/react-hydration-error)，回归在 `tests/app/layout.test.tsx`。
-
-页面字段、读取数量和存储取舍应在对应专题评审时确认。新增接口/表应先证明当前具体控件无法用既有数据满足。
+执行 `pnpm lint`、`pnpm typecheck`、`pnpm format:check`、`pnpm test`、`pnpm build`、`pnpm openapi:check`、`pnpm test:browser` 和 `pnpm docs:check`。文档测试需要完整仓库。浏览器验收方法见[视觉验证](05-视觉验证.md)。

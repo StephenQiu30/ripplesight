@@ -8,7 +8,7 @@ import remarkGfm from "remark-gfm";
 import { visit } from "unist-util-visit";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
-const contentRoot = path.join(repoRoot, "docs");
+const contentRoot = path.join(repoRoot, "workspace", "content");
 const markdown = unified().use(remarkParse).use(remarkGfm);
 const inside = (directory, file) =>
   file === directory || file.startsWith(directory + path.sep);
@@ -29,44 +29,35 @@ function checkSpecificationSet(root, fail) {
     )
   )
     return;
-  const sets = specificationFolders.map((folder) => {
+  const counts = new Set();
+  for (const folder of specificationFolders) {
     const directory = path.join(root, folder);
     if (!fs.existsSync(directory) || !fs.statSync(directory).isDirectory()) {
       fail(directory, "缺少规格目录");
-      return new Set();
+      continue;
     }
-    return new Set(
-      documents(directory).map((file) => path.relative(directory, file)),
-    );
-  });
-  const names = [...new Set(sets.flatMap((set) => [...set]))].sort(
-    (left, right) =>
-      Number.parseInt(left, 10) - Number.parseInt(right, 10) ||
-      left.localeCompare(right),
-  );
-  if (!names.length) fail(root, "规格目录不能为空");
-  names.forEach((name, index) => {
-    const match = /^(\d{2,})-([^/\\]+)\.md$/.exec(name);
-    if (!match || Number(match[1]) !== index)
-      fail(
-        path.join(root, "requirement", name),
-        "规格编号须从00连续且每编号唯一",
-      );
-    specificationFolders.forEach((folder, folderIndex) => {
-      const file = path.join(root, folder, name);
-      if (!sets[folderIndex].has(name)) {
-        fail(file, "四目录须使用同编号、同名称文件");
-        return;
-      }
-      const tree = markdown.parse(body(file));
-      const titles = tree.children.filter(
-        (node) => node.type === "heading" && node.depth === 1,
-      );
-      const expected = match ? `${match[1]} ${match[2]}` : "";
-      if (titles.length !== 1 || text(titles[0]) !== expected)
+    const names = documents(directory)
+      .map((file) => path.relative(directory, file))
+      .sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10));
+    counts.add(names.length);
+    if (!names.length) fail(directory, "规格目录不能为空");
+    names.forEach((name, index) => {
+      const file = path.join(directory, name);
+      const match = /^(\d{2,})-([^/\\]+)\.mdx?$/.exec(name);
+      if (!match || match[1] !== String(index).padStart(2, "0"))
+        fail(file, "规格编号须从00连续且每编号唯一");
+      const titles = markdown
+        .parse(body(file))
+        .children.filter((node) => node.type === "heading" && node.depth === 1);
+      if (
+        !match ||
+        titles.length !== 1 ||
+        text(titles[0]) !== match[1] + " " + match[2]
+      )
         fail(file, "规格H1须唯一且与编号名称一致");
     });
-  });
+  }
+  if (counts.size > 1) fail(root, "四目录须使用同编号文件");
 }
 
 function documents(directory) {
@@ -75,22 +66,33 @@ function documents(directory) {
     const file = path.join(directory, entry.name);
     return entry.isDirectory()
       ? documents(file)
-      : entry.isFile() && entry.name.endsWith(".md")
+      : entry.isFile() && /\.mdx?$/.test(entry.name)
         ? [file]
         : [];
   });
 }
 
 export function checkDocuments(root = contentRoot, sourceRepoRoot = repoRoot) {
+  const isWorkspace = root === contentRoot;
   root = fs.realpathSync(root);
   sourceRepoRoot = fs.realpathSync(sourceRepoRoot);
   const files = documents(root);
   const errors = [];
   const headings = new Map();
   const fail = (file, message) =>
-    errors.push(`${path.relative(root, file)}：${message}`);
+    errors.push(
+      `${path.relative(root, file).split(path.sep).join("/")}：${message}`,
+    );
 
+  if (isWorkspace) {
+    if (!fs.existsSync(path.join(root, "index.mdx")))
+      fail(root, "缺少领域索引");
+  }
   checkSpecificationSet(root, fail);
+  for (const dir of fs.readdirSync(root, { withFileTypes: true })) {
+    if (dir.isDirectory() && /^\d{2}-/.test(dir.name))
+      checkSpecificationSet(path.join(root, dir.name), fail);
+  }
 
   for (const origin of files) {
     visit(markdown.parse(body(origin)), (node) => {
@@ -105,7 +107,12 @@ export function checkDocuments(root = contentRoot, sourceRepoRoot = repoRoot) {
         fail(origin, `链接编码无效：${node.url}`);
         return;
       }
-      const file = target ? path.resolve(path.dirname(origin), target) : origin;
+      const file =
+        isWorkspace && target.startsWith("/")
+          ? path.resolve(root, "../public", "." + target)
+          : target
+            ? path.resolve(path.dirname(origin), target)
+            : origin;
       if (!inside(sourceRepoRoot, file)) {
         fail(origin, `链接超出仓库：${node.url}`);
         return;
@@ -118,7 +125,7 @@ export function checkDocuments(root = contentRoot, sourceRepoRoot = repoRoot) {
         fail(origin, `链接超出仓库：${node.url}`);
         return;
       }
-      if (!anchor || !file.endsWith(".md")) return;
+      if (!anchor || !/\.mdx?$/.test(file)) return;
       if (!headings.has(file)) {
         const slugger = new GithubSlugger();
         const ids = new Set();
@@ -145,7 +152,7 @@ if (
       process.exitCode = 1;
     } else
       console.log(
-        `文档检查通过：${count} 份 Markdown，四类规格结构、本地链接与锚点有效。`,
+        `文档检查通过：${count} 份 Markdown，领域索引、本地链接与锚点有效。`,
       );
   } catch (error) {
     console.error(`文档检查失败：${error.message}`);

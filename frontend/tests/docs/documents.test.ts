@@ -45,6 +45,23 @@ it("accepts aligned specifications and research outside the numbered set", () =>
   expect(checkDocuments(root, repo).errors).toEqual([]);
 });
 
+it("checks handoffs inside numbered domains with role-specific titles", () => {
+  const { repo, root } = fixture();
+  const dir = path.join(root, "01-工作区");
+  for (const folder of ["requirement", "design", "prd", "plan"]) {
+    mkdirSync(path.join(dir, folder), { recursive: true });
+    writeFileSync(
+      path.join(dir, folder, "00-" + folder + ".md"),
+      "# 00 " + folder + "\n",
+    );
+  }
+  expect(checkDocuments(root, repo).errors).toEqual([]);
+  rmSync(path.join(dir, "plan"), { recursive: true });
+  expect(checkDocuments(root, repo).errors.join("\n")).toContain(
+    "缺少规格目录",
+  );
+});
+
 it("rejects a missing human developer handoff", () => {
   const { repo, root } = specificationFixture();
   rmSync(path.join(root, "prd"), { recursive: true });
@@ -53,11 +70,11 @@ it("rejects a missing human developer handoff", () => {
   );
 });
 
-it("rejects a renamed specification in only one directory", () => {
+it("rejects a number present in only one directory", () => {
   const { repo, root } = specificationFixture();
   writeFileSync(path.join(root, "plan", "01-另一任务.md"), "# 01 另一任务\n");
   expect(checkDocuments(root, repo).errors.join("\n")).toContain(
-    "四目录须使用同编号、同名称文件",
+    "四目录须使用同编号文件",
   );
 });
 
@@ -103,7 +120,7 @@ it("rejects two names for the same specification number", () => {
   );
 });
 
-it("validates the actual core documents and templates", () => {
+it("validates the current workspace contracts", () => {
   const result = checkDocuments();
   expect(result.errors).toEqual([]);
   expect(result.count).toBeGreaterThan(0);
@@ -168,8 +185,12 @@ it("rejects local links through symlinks pointing outside the repository", () =>
   const outside = mkdtempSync(path.join(tmpdir(), "ripplesight-docs-outside-"));
   temporary.push(outside);
   writeFileSync(path.join(outside, "private.md"), "# 私密\n");
-  symlinkSync(path.join(outside, "private.md"), path.join(root, "linked.md"));
-  writeFileSync(page, "[外部文件](linked.md)\n");
+  symlinkSync(
+    outside,
+    path.join(root, "linked"),
+    process.platform === "win32" ? "junction" : "dir",
+  );
+  writeFileSync(page, "[外部文件](linked/private.md)\n");
   expect(checkDocuments(root, repo).errors.join("\n")).toContain(
     "链接超出仓库",
   );

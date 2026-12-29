@@ -1,0 +1,12 @@
+{
+  "title": "Ripplesight 知识库",
+  "pages": [
+    "./content/index",
+    "ARCHITECTURE",
+    "PROJECT",
+    "AGENTS",
+    "BACKLOG",
+    "README",
+    "...content"
+  ]
+}

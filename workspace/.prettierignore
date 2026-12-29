@@ -1,0 +1,15 @@
+.next
+node_modules
+.source
+.local
+dist
+content/**
+content
+pnpm-lock.yaml
+test-results
+playwright-report
+
+public/design/project-knowledge/*.html
+public/design/project-knowledge/*.workflow.json
+
+public/design/workspace/guide.html

@@ -44,9 +44,11 @@
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | backend/   | Go 实现 API、Worker、Scheduler、CLI。Gin 处理 HTTP，GORM 访问 PostgreSQL 业务 schema。Go 注解直接生成 OpenAPI 3.0.x，Swagger UI 展示 |
 | frontend/  | Next.js、React、TypeScript、shadcn/ui、Radix UI、Tailwind CSS、Prettier、ESLint、Axios、@umijs/openapi。所有业务页面重建             |
-| agent/     | NestJS、Fastify、TypeScript、Prisma、Pi Native。独立进程只访问自身 PostgreSQL schema，业务操作经 Go 授权                             |
+| agent/     | TypeScript、NestJS、Fastify 承载 Pi 高层 SDK。Prisma 仅管理 Agent schema，业务工具经 Go 授权                                         |
 | 基础设施   | 同一 PostgreSQL 实例内分 schema、角色与迁移。Redis 用于缓存和限流，Kafka 传输任务，MinIO 保存对象                                    |
 | workspace/ | 独立知识库和文档检查保留。业务 Web 重建不涉及文档站重写                                                                              |
+
+智能体统一使用 [Pi 原生会话与扩展](content/05-本地热点监测/design/02-内置Agent与渠道协议.md)。以 Pi Native 指代同进程嵌入的 `@earendil-works/pi-coding-agent` SDK。会话、模型接入、工具循环、上下文压缩与提示模板复用 Pi。宿主负责身份与授权绑定、渠道和持久化，Go 独占业务事实与最终执行权。生成器、SDK 的验证范围和版本证据见 [BACKLOG](BACKLOG.md)。
 
 下文描述仓库仍在使用的实现与维护约束。§5–8 的分层、权限、隔离、可靠性原则继续适用。Python 包名、命令、既有表结构、API 路径、页面及生成配置只用于辨认旧实现和清理消费者。新工程以[重建 PLAN](content/05-本地热点监测/plan/07-全栈重建与预研计划.md)为技术基线，业务行为按 00–06 逐项验收。后续实现时同步替换相应章节与门禁，不将旧技术栈作为新工程依赖。
 

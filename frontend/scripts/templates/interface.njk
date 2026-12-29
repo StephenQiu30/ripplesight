@@ -1,0 +1,10 @@
+// Generated from Go by @umijs/openapi. Do not edit.
+declare namespace {{ namespace }} {
+{% for type in list %}
+ export type {{type.typeName}} = {
+  {% for group in type.props %}{% for field in group %}
+    "{{field.name}}"{{"" if field.required else "?"}}: {{field.type|safe}};
+  {% endfor %}{% endfor %}
+ };
+{% endfor %}
+}

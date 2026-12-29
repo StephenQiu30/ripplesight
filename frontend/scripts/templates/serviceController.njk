@@ -1,0 +1,9 @@
+// Generated from Go by @umijs/openapi. Do not edit.
+{{requestImportStatement|safe}}
+{% for op in list %}
+export function {{op.functionName}}(signal?: AbortSignal) {
+ return request<{{op.options.results|safe}}>({
+  path:"{{op.options.path|safe}}",signal,statuses:[{{op.options.statuses|safe}}]
+ });
+}
+{% endfor %}

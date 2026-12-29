@@ -1,53 +1,18 @@
-FROM node:24.19.0-alpine AS base
-
-ENV PNPM_HOME=/pnpm
-ENV PATH=$PNPM_HOME:$PATH
-ENV NEXT_TELEMETRY_DISABLED=1
-
-RUN corepack enable && corepack prepare pnpm@12.3.4 --activate
-
-FROM base AS dependencies
+FROM node:24.18.0-bookworm-slim AS build
 WORKDIR /app
-
+ENV NEXT_TELEMETRY_DISABLED=1 CI=true
+RUN npm install --global pnpm@12.3.4 --no-fund --no-audit
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
-
-FROM dependencies AS development
-COPY --chown=node:node . .
-RUN mkdir -p /app/.next && chown node:node /app /app/.next
-USER node
-EXPOSE 8080
-HEALTHCHECK --interval=5s --timeout=5s --start-period=30s --retries=12 \
-  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/health || exit 1
-CMD ["node", "node_modules/next/dist/bin/next", "dev", "--hostname", "0.0.0.0", "--port", "8080"]
-
-FROM base AS builder
-WORKDIR /app
-
-COPY --from=dependencies /app/node_modules ./node_modules
-COPY . .
+RUN --mount=type=cache,id=ripplesight-pnpm12,target=/pnpm/store pnpm install --prefer-offline --frozen-lockfile --store-dir /pnpm/store --config.fetch-retries=5 --config.fetch-retry-mintimeout=3000 --config.network-concurrency=6
+COPY next.config.ts tsconfig.json ./
+COPY src ./src
 RUN pnpm build
 
-FROM node:24.19.0-alpine AS runner
+FROM node:24.18.0-bookworm-slim
 WORKDIR /app
-
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV HOSTNAME=0.0.0.0
-ENV PORT=8080
-
-RUN addgroup --system --gid 1001 nodejs \
-  && adduser --system --uid 1001 --ingroup nodejs nextjs
-
-COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-
-USER nextjs
-
-EXPOSE 8080
-
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/health || exit 1
-
-CMD ["node", "server.js"]
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=8666
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+RUN mkdir -p /app/.local && chown node:node /app/.local
+USER node
+CMD ["node","server.js"]

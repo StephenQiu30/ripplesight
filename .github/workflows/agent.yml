@@ -1,0 +1,46 @@
+name: agent
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: &paths
+      - 'agent/**'
+      - 'backend/database/**'
+      - 'scripts/check-isolation.mjs'
+      - '.github/workflows/agent.yml'
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.3.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.0'
+          cache: pnpm
+          cache-dependency-path: |
+            agent/pnpm-lock.yaml
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm prisma:validate && pnpm prisma:check
+      - run: pnpm lint && pnpm format:check && pnpm typecheck
+      - run: pnpm test && pnpm build
+      - name: Verify both migration orders in disposable clusters
+        working-directory: .
+        run: node scripts/check-isolation.mjs

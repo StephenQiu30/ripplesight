@@ -33,7 +33,7 @@ artifacts/
 test-results/
 playwright-report/
 out/
-tsconfig.tsbuildinfo
+*.tsbuildinfo
 
 # Temporary and local tool state
 tmp/
@@ -48,3 +48,4 @@ dogfood-output/
 product-design-output/
 *.log
 npm-debug.log*
+

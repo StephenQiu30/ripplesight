@@ -1,0 +1,214 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Ripplesight",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": " Local instance"
+    }
+  ],
+  "paths": {
+    "/api/v1/system/status": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Snapshot including unavailable dependencies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/github.com.StephenQiu30.ripplesight.backend.internal.diagnostic.Report"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "system"
+        ],
+        "summary": "Instance diagnostics",
+        "operationId": "getSystemStatus"
+      }
+    },
+    "/health/live": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Process responding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/github.com.StephenQiu30.ripplesight.backend.internal.diagnostic.Heartbeat"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "system"
+        ],
+        "summary": "Process liveness",
+        "operationId": "getLiveness"
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Dependencies available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/github.com.StephenQiu30.ripplesight.backend.internal.diagnostic.Report"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Missing or unavailable dependencies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/github.com.StephenQiu30.ripplesight.backend.internal.diagnostic.Report"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "system"
+        ],
+        "summary": "Dependency readiness",
+        "operationId": "getReadiness"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Check": {
+        "type": "object",
+        "required": [
+          "name",
+          "state"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "postgresql",
+              "redis",
+              "kafka",
+              "minio",
+              "worker",
+              "scheduler",
+              "agent",
+              "pi",
+              "agent_database",
+              "model"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "online",
+              "offline",
+              "unconfigured",
+              "unknown"
+            ]
+          }
+        }
+      },
+      "github.com.StephenQiu30.ripplesight.backend.internal.diagnostic.Heartbeat": {
+        "type": "object",
+        "required": [
+          "service",
+          "status"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "api",
+              "worker",
+              "scheduler"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "up"
+            ]
+          }
+        }
+      },
+      "github.com.StephenQiu30.ripplesight.backend.internal.diagnostic.Report": {
+        "type": "object",
+        "required": [
+          "service",
+          "checked_at",
+          "code",
+          "checks"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "api",
+              "worker",
+              "scheduler"
+            ]
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "NOT_READY"
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "state"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "enum": [
+                    "postgresql",
+                    "redis",
+                    "kafka",
+                    "minio",
+                    "worker",
+                    "scheduler",
+                    "agent",
+                    "pi",
+                    "agent_database",
+                    "model"
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "online",
+                    "offline",
+                    "unconfigured",
+                    "unknown"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -28,3 +28,7 @@ Makefile text eol=lf
 *.ico binary
 *.woff binary
 *.woff2 binary
+*.go text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf
+*.prisma text eol=lf

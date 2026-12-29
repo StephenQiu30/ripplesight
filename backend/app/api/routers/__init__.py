@@ -1,1 +1,0 @@
-"""Resource-oriented HTTP routers."""

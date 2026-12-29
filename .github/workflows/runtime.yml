@@ -21,7 +21,7 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: .
@@ -44,10 +44,14 @@ jobs:
       - run: pnpm --dir agent install --frozen-lockfile
       - run: pnpm --dir agent prisma:generate && pnpm --dir agent build
       - run: pnpm --dir frontend install --frozen-lockfile && pnpm --dir frontend build
+      - run: pnpm --dir frontend exec playwright install --with-deps chromium --only-shell
+      - run: node --test scripts/local.test.mjs
       - name: Check Compose isolation and host processes
-        run: node scripts/check-runtime.mjs
+        run: node scripts/check-runtime.mjs --browser
       - name: Verify all production image builds
         run: |
           docker build -t ripplesight-backend:ci backend
           docker build -t ripplesight-agent:ci agent
           docker build -t ripplesight-web:ci frontend
+      - name: Verify the three images on the Compose network
+        run: node scripts/check-runtime.mjs --browser --images ripplesight-backend:ci ripplesight-agent:ci ripplesight-web:ci

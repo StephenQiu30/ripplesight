@@ -51,10 +51,8 @@ jobs:
           pnpm build
           "$RUNNER_TEMP/ripplesight-api" &
           api=$!
-          node scripts/start.mjs &
-          web=$!
-          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          trap 'kill "$api" 2>/dev/null || true' EXIT
           curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8667/health/live
-          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8666/ >/dev/null
           pnpm openapi:check
+          # The browser harness owns a dedicated Web process and temporary owner directory.
           pnpm test:browser

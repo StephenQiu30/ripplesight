@@ -35,14 +35,10 @@ try {
           fullPage: true,
         });
     };
-    await page.goto(origin + "/login");
-    await page.getByLabel("用户名").fill("local-test");
-    await page.locator("#password").fill(process.env.RIPPLESIGHT_TEST_SECRET);
-    await page.keyboard.press("Enter");
-    await page.waitForURL(origin + "/workspace");
     await page.goto(origin + "/health");
     const worker = page.getByRole("button", { name: /Worker/ });
     await worker.waitFor();
+    await page.getByText("Worker", { exact: true }).waitFor();
     assert.equal(await page.locator(".service-row").count(), 10);
 
     await capture("live");
@@ -97,7 +93,10 @@ try {
     const refresh = () =>
       page.getByRole("button", { name: "重新检查" }).click();
     await refresh();
-    await page.getByText("正在检查", { exact: true }).waitFor();
+    await page
+      .getByRole("status")
+      .getByText("正在检查", { exact: true })
+      .waitFor();
     await capture("loading");
     next = "normal";
     pending();

@@ -6,7 +6,7 @@
 
 ## 当前运行路径
 
-宿主机运行 Next.js、Go API、Worker、Scheduler 和 NestJS Agent。独立 Compose 提供 PostgreSQL、Redis、Kafka 与 MinIO。Web 经本地会话检查后，只转发白名单内的诊断读取。Go API 在检查时聚合进程和基础设施状态。Agent 只检查自身数据库与 Pi 运行时，模型缺失时拒绝就绪。启动方式与可验证范围见[使用指南](content/06-工程手册/00-项目使用指南.md)。
+宿主机运行 Next.js、Go API、Worker、Scheduler 和 NestJS Agent。独立 Compose 提供 PostgreSQL、Redis、Kafka 与 MinIO。Web 提供产品首页和免登录工作台，只转发白名单内的诊断读取。Go API 在检查时聚合进程和基础设施状态。Agent 只检查自身数据库与 Pi 运行时，模型缺失时拒绝就绪。启动方式与可验证范围见[使用指南](content/06-工程手册/00-项目使用指南.md)。
 
 ## 全栈重建目标
 

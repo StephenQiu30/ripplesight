@@ -20,14 +20,6 @@ export function useStatus() {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        if (
-          error instanceof ApiRequestError &&
-          error.status === 401 &&
-          error.code === "SESSION_REQUIRED"
-        ) {
-          location.replace("/login");
-          return;
-        }
         const denied =
           error instanceof ApiRequestError && [401, 403].includes(error.status);
         setView({ kind: denied ? "denied" : "error" });

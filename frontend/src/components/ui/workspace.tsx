@@ -16,22 +16,34 @@ import {
   Radio,
   ListChecks,
   Database,
-  Users,
   Settings,
   Activity,
-  PanelLeft,
-  LogOut,
   Search,
   ChevronRight,
 } from "lucide-react";
-import { signOut } from "@/app/access-actions";
 import { pages, isSection, type Section } from "@/lib/pages";
-import { Brand } from "./access-form";
 import { Button } from "./button";
 import { Input } from "./input";
-import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "./sheet";
+import {
+  Sidebar,
+  SidebarProvider,
+  SidebarHeader,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarInset,
+  SidebarTrigger,
+  useSidebar,
+} from "./sidebar";
+import { Kbd } from "./kbd";
+import { Separator } from "./separator";
+import { Item, ItemGroup, ItemTitle } from "./item";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./dialog";
-import { Drafts } from "./topic-editor";
+import { DraftNotice } from "./topic-editor";
+import { Brand } from "./brand";
 
 export const icons = {
   workspace: LayoutDashboard,
@@ -47,7 +59,6 @@ export const icons = {
   sources: Radio,
   jobs: ListChecks,
   data: Database,
-  team: Users,
   settings: Settings,
   health: Activity,
 };
@@ -86,7 +97,7 @@ function Jump() {
         <Button variant="ghost" size="sm" aria-label="查找页面">
           <Search data-icon="inline-start" />
           <span className="hidden sm:inline">查找页面</span>
-          <kbd className="hidden sm:inline">Ctrl K</kbd>
+          <Kbd className="hidden sm:inline">⌘ / Ctrl K</Kbd>
         </Button>
       </DialogTrigger>
       <DialogContent aria-describedby={undefined}>
@@ -101,118 +112,92 @@ function Jump() {
               e.currentTarget.nextElementSibling?.querySelector("a")?.click();
           }}
         />
-        <nav className="nav-list max-h-[50dvh] overflow-auto">
+        <ItemGroup className="max-h-[50dvh] overflow-auto">
           {matches.map((s) => (
-            <Link key={s} href={"/" + s} onClick={() => setOpen(false)}>
-              {pages[s]}
-            </Link>
+            <Item asChild key={s} size="xs">
+              <Link href={"/" + s} onClick={() => setOpen(false)}>
+                <ItemTitle>{pages[s]}</ItemTitle>
+              </Link>
+            </Item>
           ))}
           {!matches.length && <p>没有匹配的页面</p>}
-        </nav>
+        </ItemGroup>
       </DialogContent>
     </Dialog>
   );
 }
-export function Workspace({
-  user,
-  children,
-}: {
-  user: { name: string; expires: number };
-  children: React.ReactNode;
-}) {
+export function Workspace(props: Parameters<typeof Shell>[0]) {
+  return (
+    <SidebarProvider
+      style={{ "--sidebar-width": "14rem" } as React.CSSProperties}
+    >
+      <Shell {...props} />
+    </SidebarProvider>
+  );
+}
+function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname().slice(1);
   const section = isSection(path) ? path : "workspace";
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(
-      () => location.replace("/login"),
-      Math.max(0, user.expires - Date.now()),
-    );
-    const channel = new BroadcastChannel("ripplesight-session");
-    channel.onmessage = () => location.replace("/login");
-    function restore(e: PageTransitionEvent) {
-      if (e.persisted) location.reload();
-    }
-    window.addEventListener("pageshow", restore);
-    return () => {
-      clearTimeout(timer);
-      channel.close();
-      window.removeEventListener("pageshow", restore);
-    };
-  }, [user.expires]);
-  const nav = (
-    <div className="rail">
-      <Brand />
-      <nav aria-label="主导航" className="nav-list">
-        {groups.map(([label, items]) => (
-          <div key={label}>
-            <h2>{label}</h2>
-            {items.map((id) => {
-              const Icon = icons[id];
-              return (
-                <Link
-                  key={id}
-                  href={"/" + id}
-                  prefetch={false}
-                  aria-current={id === section ? "page" : undefined}
-                  onClick={() => setOpen(false)}
-                >
-                  <Icon aria-hidden />
-                  {pages[id]}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-      <form
-        action={async () => {
-          await signOut();
-          const c = new BroadcastChannel("ripplesight-session");
-          c.postMessage("logout");
-          c.close();
-          location.replace("/login");
-        }}
-      >
-        <span className="truncate">{user.name}</span>
-        <Button aria-label="退出登录" size="icon-sm" variant="ghost">
-          <LogOut />
-        </Button>
-      </form>
-    </div>
-  );
+  const { setOpenMobile, isMobile, open } = useSidebar();
+  const Icon = icons[section];
   return (
-    <div className="console">
-      <aside className="desktop-nav">{nav}</aside>
-      <div className="min-w-0">
-        <header className="toolbar">
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
-              <Button
-                aria-label="打开导航"
-                className="md:hidden"
-                size="icon-sm"
-                variant="ghost"
-              >
-                <PanelLeft />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" aria-describedby={undefined}>
-              <SheetTitle className="sr-only">主导航</SheetTitle>
-              {nav}
-            </SheetContent>
-          </Sheet>
-          <span>本机实例</span>
-          <ChevronRight size={14} />
-          <span>{pages[section]}</span>
+    <>
+      <Sidebar variant="inset">
+        <SidebarHeader className="px-4 py-4">
+          <Brand />
+        </SidebarHeader>
+        <SidebarContent>
+          <nav aria-label="主导航">
+            {groups.map(([label, items]) => (
+              <SidebarGroup key={label}>
+                <SidebarGroupLabel>{label}</SidebarGroupLabel>
+                <SidebarMenu>
+                  {items.map((id) => {
+                    const Glyph = icons[id];
+                    return (
+                      <SidebarMenuItem key={id}>
+                        <SidebarMenuButton asChild isActive={id === section}>
+                          <Link
+                            href={"/" + id}
+                            prefetch={false}
+                            aria-current={id === section ? "page" : undefined}
+                            onClick={() => setOpenMobile(false)}
+                          >
+                            <Glyph aria-hidden />
+                            <span>{pages[id]}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroup>
+            ))}
+          </nav>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset className="min-w-0">
+        <header className="flex h-12 items-center gap-2 px-3 md:px-5">
+          <SidebarTrigger
+            aria-label={isMobile || !open ? "打开导航" : "收起导航"}
+          />
+          <Separator orientation="vertical" className="mx-1 h-4" />
+          <span className="text-muted-foreground hidden text-sm sm:inline">
+            本机实例
+          </span>
+          <ChevronRight size={14} className="hidden sm:inline" />
+          <Icon size={16} />
+          <span className="text-sm font-medium">{pages[section]}</span>
           <div className="ml-auto">
             <Jump />
           </div>
         </header>
-        <main className="desk">
-          <Drafts>{children}</Drafts>
-        </main>
-      </div>
-    </div>
+        <Separator />
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 md:px-8 lg:px-12 lg:py-10">
+          <DraftNotice />
+          {children}
+        </div>
+      </SidebarInset>
+    </>
   );
 }

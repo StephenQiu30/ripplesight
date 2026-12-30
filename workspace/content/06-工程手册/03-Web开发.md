@@ -6,7 +6,7 @@ Web 由 create-next-app 16.5.3 创建，使用 App Router、React 19、TypeScrip
 
 在 frontend 目录执行 `pnpm install --frozen-lockfile` 后运行 `pnpm dev`。先确认 8666 端口可用。默认连接回环 8667，另有 Go 服务时显式设置 RIPPLESIGHT_API_ORIGIN。生产构建使用 `pnpm build` 和 `pnpm start`。后者在启动 standalone 服务前复制本次构建的静态资源。
 
-本机入口根据本地会话跳转到 /login 或 /workspace。服务诊断入口为 /health。Web 本机账户由独立状态目录管理，未登录的代理请求拒绝为 401。该身份不能代替未来 Go 业务授权。使用临时目录执行自动化注册与测试，禁止读取真实账户或复制浏览器会话。
+本机首页提供关键词试匹配，工作台可直接访问 /workspace。服务诊断入口为 /health。Web 只供本机使用，无需注册，不持有身份信息，不应暴露到公网。上游拒绝读取时展示无权限状态。
 
 ## 目录
 

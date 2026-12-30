@@ -1,15 +1,9 @@
-import { identity } from "@/lib/access";
 import { NextResponse } from "next/server";
 import { decodeDiagnostic, diagnosticPath } from "@/lib/snapshot";
 
 // Only known diagnostic paths. No browser cookies, headers or arbitrary targets cross this boundary.
 export async function GET(req: Request) {
   const headers = { "Cache-Control": "no-store" };
-  if (!(await identity()))
-    return NextResponse.json(
-      { code: "SESSION_REQUIRED" },
-      { status: 401, headers },
-    );
   const pathname = new URL(req.url).pathname;
   let path: string;
   try {

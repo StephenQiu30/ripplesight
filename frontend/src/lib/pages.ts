@@ -12,7 +12,6 @@ export const pages = {
   sources: "来源中心",
   jobs: "采集任务",
   data: "数据管理",
-  team: "团队成员",
   settings: "实例设置",
   health: "服务状态",
 } as const;

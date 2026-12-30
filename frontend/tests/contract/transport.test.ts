@@ -3,23 +3,20 @@ import { afterEach, expect, it, vi } from "vitest";
 import { getReadiness, getLiveness, getSystemStatus } from "@/api";
 import { names } from "@/lib/snapshot";
 import { GET } from "@/app/api/[[...path]]/route";
-const { identity } = vi.hoisted(() => ({
-  identity: vi.fn(async (): Promise<{ name: string } | null> => ({
-    name: "local-test",
-  })),
-}));
-vi.mock("@/lib/access", () => ({ identity }));
 const adapter = axios.defaults.adapter;
 
-it("stops unauthenticated browser access before fetching", async () => {
-  identity.mockResolvedValueOnce(null);
-  const fetch = vi.fn();
-  vi.stubGlobal("fetch", fetch);
+it("allows local diagnostics without a session and rejects unknown paths", async () => {
+  const request = vi.fn(async () => Response.json(report()));
+  vi.stubGlobal("fetch", request);
   const response = await GET(
     new Request("http://localhost/api/v1/system/status"),
   );
-  expect(response.status).toBe(401);
-  expect(fetch).not.toHaveBeenCalled();
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(report());
+  expect((await GET(new Request("http://localhost/api/private"))).status).toBe(
+    404,
+  );
+  expect(request).toHaveBeenCalledTimes(1);
 });
 
 function replay(status: number, data: unknown, mime = "application/json") {

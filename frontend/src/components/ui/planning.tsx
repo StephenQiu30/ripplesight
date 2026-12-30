@@ -1,4 +1,7 @@
 "use client";
+import { Alert, AlertDescription } from "./alert";
+import { Item, ItemGroup, ItemContent, ItemTitle } from "./item";
+import { Badge } from "./badge";
 import { useState } from "react";
 import { FieldGroup, Field, FieldLabel } from "./field";
 import { Input } from "./input";
@@ -63,9 +66,11 @@ export function AlertPreview() {
         );
       }}
     >
-      <p className="hint">
-        即时提醒默认关闭。此处仅在本机预览条件，不写入监测规则。
-      </p>
+      <Alert role="note">
+        <AlertDescription>
+          即时提醒默认关闭。此处仅在本机预览条件，不写入监测规则。
+        </AlertDescription>
+      </Alert>
       <FieldGroup className="grid grid-cols-2 gap-4">
         <Field className="col-span-2">
           <FieldLabel htmlFor="scope">主题草稿</FieldLabel>
@@ -123,14 +128,16 @@ export function Capabilities() {
     <section className="setup py-4">
       <h2>来源能力与额度</h2>
       <p>尚未接入来源。授权按能力单独核对，额度未知时不发起请求。</p>
-      <dl className="facts">
+      <ItemGroup>
         {["榜单读取", "关键词搜索", "原帖详情", "评论与父链"].map((k) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>未验证 · 额度未知</dd>
-          </div>
+          <Item key={k} variant="outline">
+            <ItemContent>
+              <ItemTitle>{k}</ItemTitle>
+            </ItemContent>
+            <Badge variant="secondary">未验证 · 额度未知</Badge>
+          </Item>
         ))}
-      </dl>
+      </ItemGroup>
     </section>
   );
 }

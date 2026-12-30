@@ -1,8 +1,13 @@
 import { notFound } from "next/navigation";
-import { requireOwner } from "@/lib/access";
 import { isSection, pages } from "@/lib/pages";
 import { BusinessPage } from "@/components/ui/business-page";
 import { Diagnostics } from "@/app/diagnostics";
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return Object.keys(pages).map((section) => ({ section }));
+}
+
 type Props = { params: Promise<{ section: string }> };
 export async function generateMetadata({ params }: Props) {
   const { section } = await params;
@@ -15,10 +20,9 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params }: Props) {
   const { section } = await params;
   if (!isSection(section)) notFound();
-  const user = await requireOwner();
   return section === "health" ? (
     <Diagnostics />
   ) : (
-    <BusinessPage key={section} section={section} name={user.name} />
+    <BusinessPage key={section} section={section} />
   );
 }

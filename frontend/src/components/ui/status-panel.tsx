@@ -4,7 +4,6 @@ import {
   Activity,
   Boxes,
   BrainCircuit,
-  ChevronDown,
   CircleAlert,
   CircleHelp,
   Clock3,
@@ -22,8 +21,29 @@ import {
   Workflow,
   type LucideIcon,
 } from "lucide-react";
-import { Accordion } from "radix-ui";
-import { cn } from "@/lib/utils";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionTrigger,
+  AccordionItem,
+} from "./accordion";
+import {
+  Empty,
+  EmptyMedia,
+  EmptyHeader,
+  EmptyTitle,
+  EmptyDescription,
+} from "./empty";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  CardAction,
+  CardDescription,
+} from "./card";
+import FadeContent from "./fade-content";
+
 import { names, states } from "@/lib/snapshot";
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
 import { Help } from "./help";
@@ -78,7 +98,7 @@ const definitions: Record<
     "推理模型",
     "模型准入",
     BrainCircuit,
-    "模型需经管理员配置并验证后才能用于分析。",
+    "模型需配置并验证后才能用于分析。",
     "当前初始化版本未开放模型授权，暂时无法启动推理。",
   ],
   postgresql: [
@@ -129,57 +149,30 @@ function Overview({
   filter: Filter;
   onFilter: (f: Filter) => void;
 }) {
-  const ordered = states.flatMap((s) => checks.filter((c) => c.state === s));
   const count = (f: Filter) =>
     f === "all" ? checks.length : checks.filter((c) => c.state === f).length;
   return (
-    <aside className="p-1 md:sticky md:top-6 md:pr-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">检查概览</h2>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="统计口径">
-              <CircleHelp className="text-muted-foreground" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>按最近一次检查的结果统计</TooltipContent>
-        </Tooltip>
-      </div>
-      <div className="overview">
-        <div className="relative mx-auto grid aspect-square w-full max-w-[158px] place-items-center">
-          <svg
-            viewBox="0 0 120 120"
-            className="absolute inset-0 w-full -rotate-90"
-            aria-hidden="true"
-          >
-            {ordered.map((c, i) => (
-              <circle
-                key={c.name}
-                className="arc"
-                data-state={c.state}
-                cx="60"
-                cy="60"
-                r="53"
-                fill="none"
-                strokeWidth="6"
-                pathLength="100"
-                strokeDasharray={`${100 / checks.length - 1.15} 100`}
-                strokeDashoffset={(-100 * i) / checks.length}
-              />
-            ))}
-          </svg>
-          <div className="flex flex-col items-center gap-1">
-            <div className="flex items-baseline gap-1.5 font-semibold tabular-nums">
-              <span className="text-4xl sm:text-[42px]">{count("online")}</span>
-              <span className="text-muted-foreground text-base font-medium">
-                / {checks.length}
-              </span>
-            </div>
-            <span className="text-muted-foreground text-xs sm:text-sm">
-              检查正常
-            </span>
-          </div>
-        </div>
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>检查概览</CardTitle>
+        <CardDescription>
+          <span className="font-mono">
+            {count("online")} / {checks.length}
+          </span>{" "}
+          项正常
+        </CardDescription>
+        <CardAction>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label="统计口径">
+                <CircleHelp className="text-muted-foreground" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>按最近一次检查的结果统计</TooltipContent>
+          </Tooltip>
+        </CardAction>
+      </CardHeader>
+      <CardContent>
         <ToggleGroup
           type="single"
           orientation="vertical"
@@ -194,53 +187,48 @@ function Overview({
           aria-label="按状态筛选"
         >
           {list.map((f) => (
-            <ToggleGroupItem key={f} value={f} className="filter-button">
+            <ToggleGroupItem
+              key={f}
+              value={f}
+              className="w-full justify-start gap-2"
+            >
               {f === "all" ? (
                 <ListFilter data-icon="inline-start" />
               ) : (
                 <span className="dot" data-state={f} />
               )}
               <span>{f === "all" ? "全部" : labels[f]}</span>
-              <span className="ml-auto font-semibold tabular-nums">
+              <span className="ml-auto font-mono font-semibold tabular-nums">
                 {count(f)}
               </span>
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-      </div>
-    </aside>
+      </CardContent>
+    </Card>
   );
 }
 
 function Row({ check }: { check: API.Check }) {
   const [title, detail, Icon, scope, action] = definitions[check.name];
   return (
-    <Accordion.Item value={check.name} className="service-row">
-      <Accordion.Header>
-        <Accordion.Trigger className="service-trigger group">
-          <span className="service-icon">
-            <Icon size={17} aria-hidden />
-          </span>
-          <span className="service-label">
-            <span>{title}</span>
-            <span>{detail}</span>
-          </span>
-          <Badge className="state-label" data-state={check.state}>
-            <span className="dot" />
-            {labels[check.state]}
-          </Badge>
-          <ChevronDown
-            size={15}
-            className="text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
-            aria-hidden
-          />
-        </Accordion.Trigger>
-      </Accordion.Header>
-      <Accordion.Content className="service-detail">
+    <AccordionItem value={check.name} className="service-row">
+      <AccordionTrigger className="items-center gap-3">
+        <Icon aria-hidden size={16} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="font-mono">{title}</span>
+          <span className="hint">{detail}</span>
+        </span>
+        <Badge variant="outline">
+          <span className="dot" data-state={check.state} />
+          {labels[check.state]}
+        </Badge>
+      </AccordionTrigger>
+      <AccordionContent className="pl-7">
         <p>{scope}</p>
         {check.state !== "online" && <p>{action}</p>}
-      </Accordion.Content>
-    </Accordion.Item>
+      </AccordionContent>
+    </AccordionItem>
   );
 }
 
@@ -252,21 +240,30 @@ function Report({ report }: { report: API.Report }) {
       (c): c is API.Check => !!c && (filter === "all" || c.state === filter),
     );
   return (
-    <div className="grid items-start gap-5 md:grid-cols-[260px_1fr] lg:grid-cols-[252px_1fr] lg:gap-6">
+    <div className="grid items-start gap-5 lg:grid-cols-[218px_minmax(0,1fr)] lg:gap-9">
       <Overview checks={report.checks} filter={filter} onFilter={setFilter} />
-      <section
-        className="panel overflow-hidden"
+      <FadeContent
+        key={filter}
+        trigger="mount"
+        duration={0.14}
+        initialOpacity={0.82}
+        role="region"
+        className="grid min-w-0 gap-6"
         aria-label="检查明细"
         aria-live="polite"
       >
         {visible.length === 0 ? (
-          <div className="notice">
-            <Inbox />
-            暂无符合条件的检查项
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Inbox />
+              </EmptyMedia>
+              <EmptyTitle>暂无符合条件的检查项</EmptyTitle>
+            </EmptyHeader>
             <Button variant="outline" onClick={() => setFilter("all")}>
               查看全部
             </Button>
-          </div>
+          </Empty>
         ) : (
           groups.map((group, i) => {
             const items = visible.filter(
@@ -277,25 +274,25 @@ function Report({ report }: { report: API.Report }) {
               <section key={group}>
                 <div className="group-heading">
                   <h2>{group}</h2>
-                  <span>{items.length}</span>
+                  <Badge variant="secondary">{items.length}</Badge>
                 </div>
-                <Accordion.Root type="multiple">
+                <Accordion type="multiple">
                   {items.map((c) => (
                     <Row key={c.name} check={c} />
                   ))}
-                </Accordion.Root>
+                </Accordion>
               </section>
             );
           })
         )}
-      </section>
+      </FadeContent>
     </div>
   );
 }
 
 const notices = {
   empty: [Inbox, "暂无检查结果", "服务尚未返回检查项，请稍后重新检查。"],
-  denied: [LockKeyhole, "无权查看服务状态", "请向实例管理员确认访问权限。"],
+  denied: [LockKeyhole, "无权查看服务状态", "请检查上游诊断服务的访问限制。"],
   error: [
     Unplug,
     "无法获取服务状态",
@@ -309,11 +306,11 @@ function Content({ view }: { view: View }) {
     return (
       <div
         role="status"
-        className="grid gap-5 md:grid-cols-[260px_1fr] lg:grid-cols-[252px_1fr] lg:gap-6"
+        className="grid gap-5 lg:grid-cols-[218px_minmax(0,1fr)] lg:gap-9"
       >
         <span className="sr-only">正在检查</span>
         <Skeleton className="h-48 rounded-2xl md:h-112" />
-        <div className="panel grid gap-5 p-6">
+        <div className="grid gap-5 p-6">
           {names.map((name) => (
             <Skeleton key={name} className="h-8" />
           ))}
@@ -322,11 +319,17 @@ function Content({ view }: { view: View }) {
     );
   const [Icon, title, detail] = notices[view.kind];
   return (
-    <div className="panel notice" role="alert">
-      <Icon className="size-8" />
-      <h2 className="text-foreground text-lg font-semibold">{title}</h2>
-      <p>{detail}</p>
-    </div>
+    <Empty role="alert">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon />
+        </EmptyMedia>
+        <EmptyTitle>
+          <h2>{title}</h2>
+        </EmptyTitle>
+        <EmptyDescription>{detail}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 }
 
@@ -341,11 +344,9 @@ export function StatusPanel({
   const loading = view.kind === "loading";
   return (
     <>
-      <div className="mb-6 flex items-center justify-between gap-3">
+      <div className="page-heading">
         <div className="grid gap-1.5">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-[32px]">
-            服务状态
-          </h1>
+          <h1>服务状态</h1>
           <div className="text-muted-foreground flex items-center gap-1.5 text-xs sm:text-sm">
             {view.kind === "error" ? (
               <CircleAlert size={14} />
@@ -353,7 +354,7 @@ export function StatusPanel({
               <Activity size={14} />
             )}
             {stamp ? (
-              <time dateTime={stamp}>
+              <time className="font-mono" dateTime={stamp}>
                 上次检查{" "}
                 {new Date(stamp).toLocaleTimeString("zh-CN", { hour12: false })}
               </time>
@@ -366,18 +367,20 @@ export function StatusPanel({
         </div>
         <div className="flex items-center gap-1">
           <Help />
-          <Button size="lg" disabled={loading} onClick={refresh}>
-            <RefreshCw
-              data-icon="inline-start"
-              className={cn(
-                loading && "animate-spin motion-reduce:animate-none",
-              )}
-            />
+          <Button size="sm" disabled={loading} onClick={refresh}>
+            <RefreshCw data-icon="inline-start" />
             {loading ? "检查中" : "重新检查"}
           </Button>
         </div>
       </div>
-      <Content view={view} />
+      <FadeContent
+        key={view.kind}
+        trigger="mount"
+        duration={0.18}
+        initialOpacity={0.8}
+      >
+        <Content view={view} />
+      </FadeContent>
     </>
   );
 }

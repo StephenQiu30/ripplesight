@@ -1,4 +1,4 @@
-// React Bits SpotlightCard-TS-TW, David Haz. See frontend/react-bits-LICENSE.txt. Adapted for a borderless footer.
+// React Bits SpotlightCard-TS-TW, David Haz. See frontend/react-bits-LICENSE.txt. Used as a decorative layer.
 "use client";
 import { cn } from "@/lib/utils";
 

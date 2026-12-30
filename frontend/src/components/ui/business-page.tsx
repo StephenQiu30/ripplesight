@@ -1,4 +1,29 @@
 "use client";
+import { Glow } from "./glow";
+import FadeContent from "./fade-content";
+import {
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemDescription,
+  ItemMedia,
+  ItemGroup,
+  ItemSeparator,
+} from "./item";
+import {
+  Card,
+  CardHeader,
+  CardContent,
+  CardTitle,
+  CardDescription,
+} from "./card";
+import {
+  Accordion,
+  AccordionItem,
+  AccordionContent,
+  AccordionTrigger,
+} from "./accordion";
+import { Activity, RadioTower } from "lucide-react";
 import { AlertPreview, Period, Capabilities } from "./planning";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
@@ -136,7 +161,7 @@ const panels: Partial<Record<Area, Panel[]>> = {
       "渠道绑定",
       "尚未绑定渠道",
       "飞书与企业微信均未连接，消息不会外发。",
-      "team",
+      "settings",
     ],
     [
       "待确认",
@@ -146,7 +171,6 @@ const panels: Partial<Record<Area, Panel[]>> = {
     ],
   ],
   data: [
-    ["共享", "暂无共享记录", "当前主题草稿仅在本机编辑。", "team"],
     [
       "导出",
       "暂无导出任务",
@@ -251,35 +275,76 @@ function Start() {
   return (
     <>
       <Scope />
-      <div className="metrics">
-        {targets.map(([id, title]) => (
-          <Link href={"/" + id} key={id}>
-            <span>
-              {title}
-              <ChevronRight size={14} />
-            </span>
-            <strong aria-label="未知">—</strong>
-          </Link>
-        ))}
+      <div className="grid gap-6 lg:grid-cols-[1.45fr_1fr]">
+        <Glow className="rounded-xl">
+          <Card className="h-full">
+            <CardHeader>
+              <CardTitle>开始监测</CardTitle>
+              <CardDescription>
+                先确定关注范围，再核对来源与处理方式。
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ItemGroup>
+                {steps.map(([id, title, detail], i) => (
+                  <Item asChild key={id}>
+                    <Link href={"/" + id}>
+                      <ItemMedia>
+                        <Badge variant={i === 0 ? "default" : "outline"}>
+                          {i === 0 && items.length ? <Check /> : "0" + (i + 1)}
+                        </Badge>
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>{title}</ItemTitle>
+                        <ItemDescription>{detail}</ItemDescription>
+                      </ItemContent>
+                      <ChevronRight size={16} />
+                    </Link>
+                  </Item>
+                ))}
+              </ItemGroup>
+            </CardContent>
+          </Card>
+        </Glow>
+        <section className="flex flex-col gap-3">
+          <h2>监测概览</h2>
+          <ItemGroup className="gap-2">
+            {targets.map(([id, title], index) => {
+              const Glyph = icons[id];
+              return (
+                <ItemGroup key={id} className="gap-0">
+                  {index > 0 && <ItemSeparator className="my-0" />}
+                  <Item asChild>
+                    <Link href={"/" + id}>
+                      <ItemMedia>
+                        <Glyph />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>{title}</ItemTitle>
+                      </ItemContent>
+                      <Badge variant="secondary">尚未监测</Badge>
+                      <ChevronRight size={14} />
+                    </Link>
+                  </Item>
+                </ItemGroup>
+              );
+            })}
+          </ItemGroup>
+        </section>
       </div>
-      <section className="setup">
-        <h2>开始监测</h2>
-        {steps.map(([id, title, detail], i) => (
-          <Link key={id} href={"/" + id}>
-            <span className="step">
-              {i === 0 && items.length ? <Check size={14} /> : i + 1}
-            </span>
-            <div>
-              <strong>{title}</strong>
-              <p>{detail}</p>
-            </div>
-            <ChevronRight size={16} />
-          </Link>
-        ))}
-      </section>
-      <section className="setup">
+      <section>
         <h2>最新信号</h2>
-        <p>监测尚未启用，暂时无法判断机会与风险。</p>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <RadioTower />
+            </EmptyMedia>
+            <EmptyTitle>监测尚未启用</EmptyTitle>
+            <EmptyDescription>
+              启用主题并完成采集后，才能判断机会与风险。
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </section>
     </>
   );
@@ -309,21 +374,25 @@ function Discover() {
         </p>
         {terms.length ? (
           terms.map((term) => (
-            <details key={term} className="border-b py-3 text-sm">
-              <summary className="cursor-pointer">{term}</summary>
-              {items
-                .filter((d) =>
-                  [d.seeds, d.aliases]
-                    .join(",")
-                    .split(/[,，、\n]/)
-                    .some((w) => w.trim() === term),
-                )
-                .map((d) => (
-                  <Button key={d.id} variant="link" onClick={() => edit(d)}>
-                    {d.topic}
-                  </Button>
-                ))}
-            </details>
+            <Accordion key={term} type="multiple">
+              <AccordionItem value={term}>
+                <AccordionTrigger>{term}</AccordionTrigger>
+                <AccordionContent>
+                  {items
+                    .filter((d) =>
+                      [d.seeds, d.aliases]
+                        .join(",")
+                        .split(/[,，、\n]/)
+                        .some((w) => w.trim() === term),
+                    )
+                    .map((d) => (
+                      <Button key={d.id} variant="link" onClick={() => edit(d)}>
+                        {d.topic}
+                      </Button>
+                    ))}
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           ))
         ) : (
           <Empty>
@@ -389,13 +458,7 @@ function Collection({ section, rows }: { section: Area; rows: Panel[] }) {
     </>
   );
 }
-export function BusinessPage({
-  section,
-  name,
-}: {
-  section: Area;
-  name: string;
-}) {
+export function BusinessPage({ section }: { section: Area }) {
   const { view, refresh } = useStatus();
   const rows = panels[section];
   const settings = section === "settings";
@@ -420,127 +483,117 @@ export function BusinessPage({
           <CreateTopic />
         )}
       </div>
+      {!denied && (
+        <div className="probe" aria-live="polite">
+          {view.kind === "loading" ? (
+            <Skeleton
+              role="status"
+              aria-label="正在读取实例状态"
+              className="h-4 w-44"
+            />
+          ) : report ? (
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/health">
+                <Activity data-icon="inline-start" />
+                <span className="font-mono">
+                  {report.checks.filter((c) => c.state === "online").length} /{" "}
+                  {report.checks.length}
+                </span>{" "}
+                项服务正常 ·{" "}
+                <time className="font-mono" dateTime={report.checked_at}>
+                  {new Date(report.checked_at).toLocaleTimeString("zh-CN", {
+                    hour12: false,
+                  })}
+                </time>{" "}
+                检查
+              </Link>
+            </Button>
+          ) : (
+            <span>
+              <Minus size={14} />
+              {view.kind === "empty" ? "暂无检查结果" : "无法读取实例状态"}
+            </span>
+          )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            disabled={view.kind === "loading"}
+            aria-label="刷新实例状态"
+            onClick={refresh}
+          >
+            <RefreshCw />
+          </Button>
+        </div>
+      )}
       {denied ? (
         <Empty role="alert">
           <EmptyHeader>
             <EmptyTitle>无权读取实例状态</EmptyTitle>
-            <EmptyDescription>请核对本机账户权限。</EmptyDescription>
+            <EmptyDescription>请检查上游诊断服务的访问限制。</EmptyDescription>
           </EmptyHeader>
           <Button onClick={refresh}>重新检查</Button>
         </Empty>
       ) : (
         <>
-          {section === "workspace" && <Start />}
-          {section === "topics" && <TopicList />}
-          {section === "favorites" && (
-            <>
-              <TopicList favorites />
-              <div>
-                <Go to="topics" />
-              </div>
-            </>
-          )}
-          {section === "discover" && <Discover />}
-          {rows && <Collection section={section} rows={rows} />}
-          {section === "team" && (
-            <>
-              <div className="record">
+          <FadeContent
+            trigger="mount"
+            effect="focus"
+            blur={2}
+            duration={0.22}
+            initialOpacity={0.85}
+            className="flex min-w-0 flex-col gap-6"
+          >
+            {section === "workspace" && <Start />}
+            {section === "topics" && <TopicList />}
+            {section === "favorites" && (
+              <>
+                <TopicList favorites />
                 <div>
-                  <h2>{name}</h2>
-                  <p>本机管理员</p>
+                  <Go to="topics" />
                 </div>
-                <Badge variant="secondary">当前账户</Badge>
-              </div>
-              <p className="hint">
-                成员邀请和团队授权尚未接入，当前仅允许本机账户访问。
-              </p>
-            </>
-          )}
-          {settings && (
-            <>
-              <dl className="facts">
-                <div>
-                  <dt>访问范围</dt>
-                  <dd>仅本机</dd>
-                </div>
-                <div>
-                  <dt>会话有效期</dt>
-                  <dd>8 小时</dd>
-                </div>
-                <div>
-                  <dt>模型处理位置</dt>
-                  <dd>未经验证</dd>
-                </div>
-                <div>
-                  <dt>外部搜索</dt>
-                  <dd>未授权</dd>
-                </div>
-              </dl>
-              {report && (
-                <section className="setup">
-                  <h2>服务与依赖</h2>
-                  {report.checks.map((c) => (
-                    <Link key={c.name} href="/health">
-                      {checks[c.name]}
-                      <span className="ml-auto">{states[c.state]}</span>
-                      <ChevronRight size={14} />
-                    </Link>
-                  ))}
-                </section>
-              )}
-            </>
-          )}
-          {dependencies && report && (
-            <section className="setup">
-              <h2>相关服务</h2>
-              {dependencies.map((k) => {
-                const c = report.checks.find((check) => check.name === k);
-                return (
-                  c && (
-                    <Link key={k} href="/health">
-                      {checks[k]}
-                      <span className="ml-auto">{states[c.state]}</span>
-                      <ChevronRight size={14} />
-                    </Link>
-                  )
-                );
-              })}
-            </section>
-          )}
-          <div className="probe" aria-live="polite">
-            {view.kind === "loading" ? (
-              <Skeleton
-                role="status"
-                aria-label="正在读取实例状态"
-                className="h-4 w-44"
-              />
-            ) : report ? (
-              <Link href="/health">
-                <span className="probe-dot" />
-                {
-                  report.checks.filter((c) => c.state === "online").length
-                } / {report.checks.length} 项服务正常 ·{" "}
-                {new Date(report.checked_at).toLocaleTimeString("zh-CN", {
-                  hour12: false,
-                })}{" "}
-                检查
-              </Link>
-            ) : (
-              <span>
-                <Minus size={14} />
-                {view.kind === "empty" ? "暂无检查结果" : "无法读取实例状态"}
-              </span>
+              </>
             )}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              disabled={view.kind === "loading"}
-              aria-label="刷新实例状态"
-              onClick={refresh}
-            >
-              <RefreshCw />
-            </Button>
-          </div>
+            {section === "discover" && <Discover />}
+            {rows && <Collection section={section} rows={rows} />}
+            {settings && (
+              <>
+                <dl className="facts">
+                  <div>
+                    <dt>访问范围</dt>
+                    <dd>仅本机</dd>
+                  </div>
+                  <div>
+                    <dt>模型处理位置</dt>
+                    <dd>未经验证</dd>
+                  </div>
+                  <div>
+                    <dt>外部搜索</dt>
+                    <dd>未授权</dd>
+                  </div>
+                </dl>
+              </>
+            )}
+            {report && (settings || dependencies) && (
+              <section className="flex flex-col gap-2">
+                <h2>{settings ? "服务与依赖" : "相关服务"}</h2>
+                <ItemGroup>
+                  {report.checks
+                    .filter((c) => settings || dependencies?.includes(c.name))
+                    .map((c) => (
+                      <Item asChild key={c.name} size="xs">
+                        <Link href="/health">
+                          <ItemContent>
+                            <ItemTitle>{checks[c.name]}</ItemTitle>
+                          </ItemContent>
+                          <Badge variant="outline">{states[c.state]}</Badge>
+                          <ChevronRight size={14} />
+                        </Link>
+                      </Item>
+                    ))}
+                </ItemGroup>
+              </section>
+            )}
+          </FadeContent>
         </>
       )}
     </>

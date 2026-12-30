@@ -106,7 +106,6 @@ async function verify(dir) {
     );
   }
   const config = settings(file);
-  config.services.web.RIPPLESIGHT_WEB_HOME = join(dir, "test-web-home");
   function compose(manifest, ...args) {
     const env = { ...process.env, ...vars, RIPPLESIGHT_ENV_FILE: file };
     const result = spawnSync(
@@ -190,7 +189,8 @@ async function verify(dir) {
             config.origin("WEB") + "/api/v1/system/status",
             { signal: AbortSignal.timeout(5000) },
           );
-          assert.equal(web.status, 401, "expected browser login");
+          if (!web.ok) throw new Error("Web diagnostics unavailable");
+          assert.equal((await web.json()).checks?.length, 10);
           const data = await result.json();
           if (
             Array.isArray(data.checks) &&
@@ -265,17 +265,7 @@ async function verify(dir) {
         );
       }
       if (["postgres", "redis", "kafka", "minio"].includes(name)) continue;
-      if (name === "web") {
-        assert.equal(service.environment.RIPPLESIGHT_WEB_HOME, "/app/.local");
-        assert.ok(
-          service.volumes.some(
-            (mount) =>
-              mount.type === "volume" &&
-              mount.source === "web_state" &&
-              mount.target === "/app/.local",
-          ),
-        );
-      }
+      if (name === "web") assert.equal(service.volumes?.length ?? 0, 0);
       const raw = JSON.stringify(service.environment);
       for (const key of Object.keys(vars).filter((k) =>
         k.endsWith("PASSWORD"),
@@ -405,7 +395,6 @@ async function verify(dir) {
       [{ name: "model", state: "unconfigured" }],
     );
     if (images) {
-      // An anonymous 401 only validates the Web gate. Check its own network namespace too.
       compose(
         application,
         "exec",
@@ -414,10 +403,8 @@ async function verify(dir) {
         "node",
         "-e",
         `
-        const { accessSync, constants } = require("node:fs");
         const origin = process.env.RIPPLESIGHT_API_ORIGIN;
         if (origin !== "http://api:8667" || process.getuid() === 0) process.exit(1);
-        accessSync(process.env.RIPPLESIGHT_WEB_HOME, constants.W_OK | constants.X_OK);
         fetch(origin + "/api/v1/system/status", {redirect:"error",signal:AbortSignal.timeout(10000)})
           .then(async response => {
             const report = await response.json();
@@ -426,7 +413,7 @@ async function verify(dir) {
       `,
       );
       console.log(
-        "PASS non-root Web, writable private state and Web-to-API network",
+        "PASS non-root Web and Web-to-API network",
       );
     }
     const ready = await fetch(config.origin("API") + "/health/ready", {
@@ -452,7 +439,7 @@ async function verify(dir) {
     console.log(
       "PASS",
       images ? "container applications" : "host applications",
-      "anonymous Web boundary, Go API, Agent/Pi, PostgreSQL permissions, Redis, Kafka, MinIO, host Worker and scheduler. Model gate closed.",
+      "direct Web diagnostics, Go API, Agent/Pi, PostgreSQL permissions, Redis, Kafka, MinIO, host Worker and scheduler. Model gate closed.",
     );
     if (images && !workerUnavailable)
       console.log("PASS container-to-host Worker reachability");

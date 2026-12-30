@@ -6,7 +6,7 @@
 
 当前规格只在 [工作区](README.md) 的 content 维护。只发布有效合同，不留历史副本。
 
-视觉以 Figma 桌面稿 DfWRfnw965ocH6lmlSYGgs 和 [工作区专题](content/index.mdx) 的现行要求为准。已有页面用于核对接口、会话和权限依赖；缺失数据保留设计区块与真实空态，不编造样本。物理删表先验证消费者、备份恢复与迁移。提交与推送遵守 §7。
+视觉以 Ripplesight 设计规范 `workspace/DESIGN.md` 和 [工作区专题](content/index.mdx) 的现行要求为准。已有页面用于核对接口、会话和权限依赖；缺失数据保留设计区块与真实空态，不编造样本。物理删表先验证消费者、备份恢复与迁移。提交与推送遵守 §7。
 
 进入服务前读取本文末尾对应的实施合同。执行与恢复遵守 [代理合同](content/02-工程Harness/design/00-代理执行边界.md)。
 
@@ -64,16 +64,16 @@
 
 ## 5. 完成前必须通过的检查
 
-| 范围       | 命令（在对应目录执行）                                                                                                                                                                                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Go         | backend 运行 `gofmt -l cmd internal` 无输出、`go mod verify`、`go mod tidy -diff`、`go vet ./...`、`go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...`、`go test ./...`、支持环境的 `go test -race ./...` 和 `go build -mod=readonly ./cmd/...`                            |
-| Agent      | 在 agent 依次执行 `pnpm install --frozen-lockfile`、`pnpm prisma:validate`、`pnpm prisma:check`、`pnpm lint`、`pnpm format:check`、`pnpm typecheck`、`pnpm test`、`pnpm build`                                                                                                  |
-| Web        | `pnpm lint`、`pnpm typecheck`、`pnpm format:check`、`pnpm test`、`pnpm build`                                                                                                                                                                                                   |
-| 契约       | backend 执行 `go generate ./internal/server`，核对生成物无差异。启动同版本 API 后在 frontend 执行 `pnpm openapi:check` 和 `pnpm test:browser`                                                                                                                                   |
-| 数据库     | 根目录执行 `node scripts/check-isolation.mjs`。验证两种迁移顺序、事务回滚、错误角色、跨 schema 拒绝、撤权及恢复。普通单测跳过的真实驱动测试由该脚本独立运行                                                                                                                     |
-| 服务与部署 | 先运行 `node --test scripts/local.test.mjs`。构建两个 Node 服务后执行 `node scripts/check-runtime.mjs`，核验登录和诊断转发时加 `--browser`。变更镜像时按[镜像联调](content/06-工程手册/02-后端开发.md#应用镜像联调)验证网络和启动。临时数据库、卷和运行目录须在成功和失败时清理 |
-| 页面       | 修改了 UI 时，在桌面和 390px 宽的窄屏下分别检查正常、空、加载、错误、无权限五种状态，以及键盘操作                                                                                                                                                                               |
-| 文档       | 在 workspace/ 依次执行 pnpm install --frozen-lockfile、pnpm lint、pnpm format:check、pnpm test、pnpm build、pnpm typecheck、pnpm test:standalone，再在 frontend/ 执行 pnpm docs:check。按领域同编号分职责命名，规则见 [编写规范](content/04-文档模板/00-编写规范.md)。          |
+| 范围       | 命令（在对应目录执行）                                                                                                                                                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Go         | backend 运行 `gofmt -l cmd internal` 无输出、`go mod verify`、`go mod tidy -diff`、`go vet ./...`、`go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...`、`go test ./...`、支持环境的 `go test -race ./...` 和 `go build -mod=readonly ./cmd/...`                                  |
+| Agent      | 在 agent 依次执行 `pnpm install --frozen-lockfile`、`pnpm prisma:validate`、`pnpm prisma:check`、`pnpm lint`、`pnpm format:check`、`pnpm typecheck`、`pnpm test`、`pnpm build`                                                                                                        |
+| Web        | `pnpm lint`、`pnpm typecheck`、`pnpm format:check`、`pnpm test`、`pnpm build`                                                                                                                                                                                                         |
+| 契约       | backend 执行 `go generate ./internal/server`，核对生成物无差异。启动同版本 API 后在 frontend 执行 `pnpm openapi:check` 和 `pnpm test:browser`                                                                                                                                         |
+| 数据库     | 根目录执行 `node scripts/check-isolation.mjs`。验证两种迁移顺序、事务回滚、错误角色、跨 schema 拒绝、撤权及恢复。普通单测跳过的真实驱动测试由该脚本独立运行                                                                                                                           |
+| 服务与部署 | 先运行 `node --test scripts/local.test.mjs`。构建两个 Node 服务后执行 `node scripts/check-runtime.mjs`，核验工作台直达和诊断转发时加 `--browser`。变更镜像时按[镜像联调](content/06-工程手册/02-后端开发.md#应用镜像联调)验证网络和启动。临时数据库、卷和运行目录须在成功和失败时清理 |
+| 页面       | 修改了 UI 时，在桌面和 390px 宽的窄屏下分别检查正常、空、加载、错误、无权限五种状态，以及键盘操作                                                                                                                                                                                     |
+| 文档       | 在 workspace/ 依次执行 pnpm install --frozen-lockfile、pnpm lint、pnpm format:check、pnpm test、pnpm build、pnpm typecheck、pnpm test:standalone，再在 frontend/ 执行 pnpm docs:check。按领域同编号分职责命名，规则见 [编写规范](content/04-文档模板/00-编写规范.md)。                |
 
 检查失败就照实报告，不能把跳过当作通过。
 

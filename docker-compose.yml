@@ -57,9 +57,6 @@ services:
     build: ./frontend
     environment:
       RIPPLESIGHT_API_ORIGIN: http://api:8667
-      RIPPLESIGHT_WEB_HOME: /app/.local
-    volumes:
-      - web_state:/app/.local
     ports:
       - "127.0.0.1:${RIPPLESIGHT_WEB_PORT:-8666}:8666"
     healthcheck:
@@ -68,6 +65,3 @@ services:
       timeout: 15s
       retries: 10
       start_period: 300s
-
-volumes:
-  web_state:

@@ -1,4 +1,12 @@
 "use client";
+import { Alert, AlertDescription } from "./alert";
+import {
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemDescription,
+  ItemActions,
+} from "./item";
 import { createContext, useContext, useState, useRef } from "react";
 import {
   Plus,
@@ -83,7 +91,9 @@ function validate(rule: Rule) {
 }
 const Context = createContext<{
   items: Draft[];
+  notice: string;
   edit: (draft?: Draft) => void;
+  start: (seeds: string) => void;
   remove: (draft: Draft) => void;
   load: () => void;
   toggle: (id: string) => void;
@@ -101,7 +111,12 @@ export function Drafts({ children }: { children: React.ReactNode }) {
   const [notice, setNotice] = useState("");
   const [deleting, setDeleting] = useState<Draft | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLElement | null>(null);
   function edit(d?: Draft) {
+    trigger.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     setRule(d ?? { ...blank, id: crypto.randomUUID() });
     setError("");
     setPreview(false);
@@ -144,7 +159,15 @@ export function Drafts({ children }: { children: React.ReactNode }) {
     <Context.Provider
       value={{
         items,
+        notice,
         edit,
+        start: (seeds) =>
+          edit({
+            ...blank,
+            id: crypto.randomUUID(),
+            seeds,
+            topic: split(seeds)[0]?.slice(0, 60) ?? "",
+          }),
         remove: setDeleting,
         toggle: (id) =>
           setItems((old) =>
@@ -164,7 +187,6 @@ export function Drafts({ children }: { children: React.ReactNode }) {
           e.target.value = "";
         }}
       />
-      {notice && <p role="status">{notice}</p>}
       {children}
       <Dialog
         open={!!rule}
@@ -173,7 +195,17 @@ export function Drafts({ children }: { children: React.ReactNode }) {
         }}
       >
         {rule && (
-          <DialogContent className="max-h-[92dvh] overflow-y-auto">
+          <DialogContent
+            className="max-h-[92dvh] overflow-y-auto"
+            onCloseAutoFocus={(event) => {
+              const target = trigger.current;
+              if (target?.isConnected) {
+                event.preventDefault();
+                target.focus();
+              }
+              trigger.current = null;
+            }}
+          >
             <DialogTitle>
               {preview
                 ? "规则预览"
@@ -300,7 +332,11 @@ export function Drafts({ children }: { children: React.ReactNode }) {
                   </Field>
                 </FieldGroup>
               )}
-              {error && <p role="alert">{error}</p>}
+              {error && (
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
               <DialogFooter>
                 <Button
                   variant="outline"
@@ -382,7 +418,7 @@ export function TopicList({ favorites = false }: { favorites?: boolean }) {
           </Button>
         )}
       </div>
-      <p className="hint">草稿仅保留在当前标签页，刷新或退出前请下载到本机。</p>
+      <p className="hint">草稿仅保留在当前标签页，刷新或关闭前请下载到本机。</p>
       {!visible.length ? (
         <Empty>
           <EmptyHeader>
@@ -412,54 +448,56 @@ export function TopicList({ favorites = false }: { favorites?: boolean }) {
         </Empty>
       ) : (
         visible.map((d) => (
-          <article key={d.id} className="record">
-            <div>
-              <h2>{d.topic}</h2>
-              <p>
+          <Item variant="outline" key={d.id}>
+            <ItemContent>
+              <ItemTitle>{d.topic}</ItemTitle>
+              <ItemDescription>
                 {split(d.seeds).join("、")} · {periods[d.period]}
-              </p>
-            </div>
-            <Badge className="hidden sm:inline-flex" variant="secondary">
-              草稿
-            </Badge>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => toggle(d.id)}
-              aria-label={d.favorite ? "取消收藏" : "收藏主题"}
-              aria-pressed={!!d.favorite}
-            >
-              <Bookmark fill={d.favorite ? "currentColor" : "none"} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="编辑主题"
-              onClick={() => edit(d)}
-            >
-              <PenLine />
-            </Button>
-            <Button variant="ghost" size="icon" asChild>
-              <a
-                aria-label="下载草稿"
-                href={
-                  "data:application/json;charset=utf-8," +
-                  encodeURIComponent(JSON.stringify(d))
-                }
-                download="topic.json"
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <Badge className="hidden sm:inline-flex" variant="secondary">
+                草稿
+              </Badge>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => toggle(d.id)}
+                aria-label={d.favorite ? "取消收藏" : "收藏主题"}
+                aria-pressed={!!d.favorite}
               >
-                <Download />
-              </a>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="删除草稿"
-              onClick={() => remove(d)}
-            >
-              <Trash2 />
-            </Button>
-          </article>
+                <Bookmark fill={d.favorite ? "currentColor" : "none"} />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="编辑主题"
+                onClick={() => edit(d)}
+              >
+                <PenLine />
+              </Button>
+              <Button variant="ghost" size="icon" asChild>
+                <a
+                  aria-label="下载草稿"
+                  href={
+                    "data:application/json;charset=utf-8," +
+                    encodeURIComponent(JSON.stringify(d))
+                  }
+                  download="topic.json"
+                >
+                  <Download />
+                </a>
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="删除草稿"
+                onClick={() => remove(d)}
+              >
+                <Trash2 />
+              </Button>
+            </ItemActions>
+          </Item>
         ))
       )}
     </>
@@ -467,19 +505,7 @@ export function TopicList({ favorites = false }: { favorites?: boolean }) {
 }
 function Trial({ rule }: { rule: Rule }) {
   const [text, setText] = useState("");
-  const has = (word: string) => text.toLowerCase().includes(word.toLowerCase());
-  const blocked = split(rule.exclude).find(has);
-  const missing = split(rule.required).filter((w) => !has(w));
-  const hit = [...split(rule.seeds), ...split(rule.aliases)].find(has);
-  const result = blocked
-    ? "排除 · 含有「" + blocked + "」"
-    : missing.length
-      ? "排除 · 缺少必含词 " + missing.join("、")
-      : hit
-        ? "词面命中 · " + hit
-        : rule.strictness === "词面匹配"
-          ? "未命中种子词或别名"
-          : "未命中词面，语义判定需要已验证的模型";
+  const result = matchText(rule, text);
   return (
     <FieldGroup>
       <Field>
@@ -497,4 +523,35 @@ function Trial({ rule }: { rule: Rule }) {
       </Field>
     </FieldGroup>
   );
+}
+
+function matchText(rule: Rule, text: string) {
+  const has = (word: string) => text.toLowerCase().includes(word.toLowerCase());
+  const blocked = split(rule.exclude).find(has);
+  const missing = split(rule.required).filter((w) => !has(w));
+  const hit = [...split(rule.seeds), ...split(rule.aliases)].find(has);
+  const result = blocked
+    ? "排除 · 含有「" + blocked + "」"
+    : missing.length
+      ? "排除 · 缺少必含词 " + missing.join("、")
+      : hit
+        ? "词面命中 · " + hit
+        : rule.strictness === "词面匹配"
+          ? "未命中种子词或别名"
+          : "未命中词面，语义判定需要已验证的模型";
+  return result;
+}
+export function previewSeeds(seeds: string, text: string) {
+  return split(seeds).length && text.trim()
+    ? matchText({ ...blank, seeds }, text)
+    : null;
+}
+
+export function DraftNotice() {
+  const { notice } = useDrafts();
+  return notice ? (
+    <Alert role="status">
+      <AlertDescription>{notice}</AlertDescription>
+    </Alert>
+  ) : null;
 }

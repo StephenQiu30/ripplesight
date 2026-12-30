@@ -16,7 +16,6 @@ import {
 import { Field, FieldLabel, FieldGroup } from "./field";
 import { Input } from "./input";
 import { Textarea } from "./textarea";
-import { Separator } from "./separator";
 import { DraftNotice, previewSeeds, useDrafts } from "./topic-editor";
 import FadeContent from "./fade-content";
 import LineWaves from "./line-waves";
@@ -66,7 +65,7 @@ function Matcher() {
   const { start } = useDrafts();
   const result = previewSeeds(seeds, text);
   return (
-    <Card id="match" className="scroll-mt-6 gap-5 sm:p-4 sm:py-8">
+    <Card id="match" className="scroll-mt-6 gap-6 sm:px-4 sm:pt-8">
       <CardHeader>
         <CardTitle>
           <h2 className="flex items-center gap-2 text-base">
@@ -75,10 +74,9 @@ function Matcher() {
           </h2>
         </CardTitle>
         <CardAction>
-          <Badge variant="outline">仅在本机运行</Badge>
+          <Badge variant="secondary">仅在本机运行</Badge>
         </CardAction>
       </CardHeader>
-      <Separator />
       <CardContent>
         <FieldGroup className="grid items-start gap-5 md:grid-cols-[2fr_3fr]">
           <Field>
@@ -132,7 +130,7 @@ export function Landing() {
             <Button asChild variant="ghost" className="hidden sm:inline-flex">
               <Link href="/sources">来源中心</Link>
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild variant="secondary">
               <Link href="/workspace">
                 打开工作台
                 <ArrowRight data-icon="inline-end" />
@@ -140,7 +138,6 @@ export function Landing() {
             </Button>
           </nav>
         </header>
-        <Separator />
         <DraftNotice />
         <section className="relative isolate flex min-h-[480px] flex-col items-start justify-center gap-7 py-20 sm:min-h-[570px] lg:py-28">
           <Signal />

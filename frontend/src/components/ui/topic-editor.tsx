@@ -339,7 +339,7 @@ export function Drafts({ children }: { children: React.ReactNode }) {
               )}
               <DialogFooter>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   type="button"
                   onClick={() => (preview ? setPreview(false) : setRule(null))}
                 >
@@ -365,7 +365,7 @@ export function Drafts({ children }: { children: React.ReactNode }) {
             将从当前标签页移除「{deleting?.topic}」。已下载的文件不受影响。
           </DialogDescription>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleting(null)}>
+            <Button variant="secondary" onClick={() => setDeleting(null)}>
               取消
             </Button>
             <Button
@@ -412,7 +412,7 @@ export function TopicList({ favorites = false }: { favorites?: boolean }) {
           onChange={(e) => setQuery(e.target.value)}
         />
         {!favorites && (
-          <Button variant="outline" onClick={load}>
+          <Button variant="secondary" onClick={load}>
             <Upload data-icon="inline-start" />
             导入草稿
           </Button>
@@ -441,14 +441,14 @@ export function TopicList({ favorites = false }: { favorites?: boolean }) {
             </EmptyDescription>
           </EmptyHeader>
           {items.length > 0 && (
-            <Button variant="outline" onClick={() => setQuery("")}>
+            <Button variant="secondary" onClick={() => setQuery("")}>
               清除搜索
             </Button>
           )}
         </Empty>
       ) : (
         visible.map((d) => (
-          <Item variant="outline" key={d.id}>
+          <Item key={d.id}>
             <ItemContent>
               <ItemTitle>{d.topic}</ItemTitle>
               <ItemDescription>

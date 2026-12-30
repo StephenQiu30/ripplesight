@@ -130,7 +130,7 @@ export function Capabilities() {
       <p>尚未接入来源。授权按能力单独核对，额度未知时不发起请求。</p>
       <ItemGroup>
         {["榜单读取", "关键词搜索", "原帖详情", "评论与父链"].map((k) => (
-          <Item key={k} variant="outline">
+          <Item key={k}>
             <ItemContent>
               <ItemTitle>{k}</ItemTitle>
             </ItemContent>

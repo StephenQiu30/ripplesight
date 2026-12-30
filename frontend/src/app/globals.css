@@ -8,7 +8,7 @@
   --font-mono: var(--font-geist-mono), monospace;
   --color-background: light-dark(#fff, #0a0a0a);
   --color-foreground: light-dark(#171717, #ededed);
-  --color-card: light-dark(#fff, #111);
+  --color-card: light-dark(#fafafa, #111);
   --color-card-foreground: var(--color-foreground);
   --color-popover: light-dark(#fff, #171717);
   --color-popover-foreground: var(--color-foreground);
@@ -45,7 +45,6 @@
     @apply border-border outline-ring/50;
     transition: none !important;
     animation: none !important;
-    box-shadow: none !important;
   }
   body {
     @apply bg-background text-foreground font-sans text-sm antialiased;
@@ -90,7 +89,7 @@
     @apply flex flex-col gap-5;
   }
   .facts {
-    @apply grid divide-y;
+    @apply grid;
   }
   .facts > div {
     @apply grid grid-cols-[minmax(6rem,1fr)_2fr] gap-3 py-3;
@@ -121,8 +120,6 @@
     max-width: 100%;
     overflow-x: auto;
   }
-  [data-slot="card"],
-  [data-slot="sidebar-inset"],
   [data-slot="dialog-content"],
   [data-slot="select-content"] {
     border: 1px solid var(--color-border);

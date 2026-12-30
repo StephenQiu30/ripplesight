@@ -31,7 +31,7 @@ export function Glow({
           spotlightColor="var(--color-ring)"
           intensity={0.13}
           spotlightSize={320}
-          borderGlow={0.22}
+          borderGlow={0}
           proximity={60}
           flare={false}
         />

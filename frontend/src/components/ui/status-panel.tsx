@@ -219,7 +219,7 @@ function Row({ check }: { check: API.Check }) {
           <span className="font-mono">{title}</span>
           <span className="hint">{detail}</span>
         </span>
-        <Badge variant="outline">
+        <Badge variant="secondary">
           <span className="dot" data-state={check.state} />
           {labels[check.state]}
         </Badge>
@@ -260,7 +260,7 @@ function Report({ report }: { report: API.Report }) {
               </EmptyMedia>
               <EmptyTitle>暂无符合条件的检查项</EmptyTitle>
             </EmptyHeader>
-            <Button variant="outline" onClick={() => setFilter("all")}>
+            <Button variant="secondary" onClick={() => setFilter("all")}>
               查看全部
             </Button>
           </Empty>

@@ -39,7 +39,6 @@ import {
   useSidebar,
 } from "./sidebar";
 import { Kbd } from "./kbd";
-import { Separator } from "./separator";
 import { Item, ItemGroup, ItemTitle } from "./item";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./dialog";
 import { DraftNotice } from "./topic-editor";
@@ -181,7 +180,6 @@ function Shell({ children }: { children: React.ReactNode }) {
           <SidebarTrigger
             aria-label={isMobile || !open ? "打开导航" : "收起导航"}
           />
-          <Separator orientation="vertical" className="mx-1 h-4" />
           <span className="text-muted-foreground hidden text-sm sm:inline">
             本机实例
           </span>
@@ -192,7 +190,6 @@ function Shell({ children }: { children: React.ReactNode }) {
             <Jump />
           </div>
         </header>
-        <Separator />
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 md:px-8 lg:px-12 lg:py-10">
           <DraftNotice />
           {children}

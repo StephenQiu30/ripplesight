@@ -8,7 +8,6 @@ import {
   ItemDescription,
   ItemMedia,
   ItemGroup,
-  ItemSeparator,
 } from "./item";
 import {
   Card,
@@ -201,7 +200,7 @@ const states = {
 };
 function Go({ to }: { to: Section }) {
   return (
-    <Button asChild variant="outline" size="sm">
+    <Button asChild variant="secondary" size="sm">
       <Link href={"/" + to}>
         {pages[to]}
         <ArrowRight data-icon="inline-end" />
@@ -290,7 +289,7 @@ function Start() {
                   <Item asChild key={id}>
                     <Link href={"/" + id}>
                       <ItemMedia>
-                        <Badge variant={i === 0 ? "default" : "outline"}>
+                        <Badge variant={i === 0 ? "default" : "secondary"}>
                           {i === 0 && items.length ? <Check /> : "0" + (i + 1)}
                         </Badge>
                       </ItemMedia>
@@ -309,24 +308,21 @@ function Start() {
         <section className="flex flex-col gap-3">
           <h2>监测概览</h2>
           <ItemGroup className="gap-2">
-            {targets.map(([id, title], index) => {
+            {targets.map(([id, title]) => {
               const Glyph = icons[id];
               return (
-                <ItemGroup key={id} className="gap-0">
-                  {index > 0 && <ItemSeparator className="my-0" />}
-                  <Item asChild>
-                    <Link href={"/" + id}>
-                      <ItemMedia>
-                        <Glyph />
-                      </ItemMedia>
-                      <ItemContent>
-                        <ItemTitle>{title}</ItemTitle>
-                      </ItemContent>
-                      <Badge variant="secondary">尚未监测</Badge>
-                      <ChevronRight size={14} />
-                    </Link>
-                  </Item>
-                </ItemGroup>
+                <Item key={id} asChild>
+                  <Link href={"/" + id}>
+                    <ItemMedia>
+                      <Glyph />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>{title}</ItemTitle>
+                    </ItemContent>
+                    <Badge variant="secondary">尚未监测</Badge>
+                    <ChevronRight size={14} />
+                  </Link>
+                </Item>
               );
             })}
           </ItemGroup>
@@ -585,7 +581,7 @@ export function BusinessPage({ section }: { section: Area }) {
                           <ItemContent>
                             <ItemTitle>{checks[c.name]}</ItemTitle>
                           </ItemContent>
-                          <Badge variant="outline">{states[c.state]}</Badge>
+                          <Badge variant="secondary">{states[c.state]}</Badge>
                           <ChevronRight size={14} />
                         </Link>
                       </Item>

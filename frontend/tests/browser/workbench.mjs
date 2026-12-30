@@ -40,6 +40,49 @@ try {
     }
     await page.goto(url + "/");
     await page.getByRole("heading", { level: 1 }).waitFor();
+    async function checkSurfaces() {
+      const lines = await page
+        .locator(
+          'header,[data-slot="sidebar-inner"],[data-slot="item"],[data-slot="badge"],[data-slot="alert"][role="status"],[data-slot="sidebar-inset"],[data-slot="card"],[data-slot="card-footer"],[data-slot="accordion-item"]',
+        )
+        .evaluateAll((nodes) =>
+          nodes
+            .filter((node) => {
+              const style = getComputedStyle(node);
+              return (
+                ["Top", "Bottom", "Left", "Right"].some(
+                  (side) =>
+                    parseFloat(style["border" + side + "Width"]) > 0 &&
+                    style["border" + side + "Color"] !== "rgba(0, 0, 0, 0)",
+                ) || style.boxShadow !== "none"
+              );
+            })
+            .map((node) => node.dataset.slot || node.tagName),
+        );
+      assert.deepEqual(lines, []);
+      assert.equal(
+        await page
+          .locator(
+            "header [data-slot=separator],main > [data-slot=separator],[data-slot=card] [data-slot=separator],[data-landing] [data-slot=separator]",
+          )
+          .count(),
+        0,
+      );
+    }
+    await checkSurfaces();
+    const keywords = page.getByLabel("关注词");
+    await page.keyboard.press("Tab");
+    await keywords.focus();
+    assert.ok(
+      await keywords.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return (
+          parseFloat(style.borderTopWidth) > 0 &&
+          parseFloat(style.outlineWidth) > 0
+        );
+      }),
+    );
+    await keywords.blur();
     await shot("landing");
     await page.getByLabel("关注词").fill("光伏，储能");
     await page.getByLabel("待匹配文本").fill("储能项目");
@@ -117,7 +160,9 @@ try {
           colorScheme: "light",
           reducedMotion: "no-preference",
         });
+        await page.locator('[data-reveal][data-reduced="false"]').waitFor();
       }
+      await checkSurfaces();
       await shot(id);
       if (id !== "health") {
         const api = url + "/api/v1/system/status";
@@ -199,6 +244,7 @@ try {
     await shot("preview");
     await page.getByRole("button", { name: "保存草稿" }).click();
     await page.getByText("测试主题", { exact: true }).first().waitFor();
+    await checkSurfaces();
     await shot("draft");
     await page.getByRole("button", { name: "收藏主题" }).click();
     await page.getByRole("button", { name: "取消收藏" }).waitFor();
